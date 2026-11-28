@@ -3,10 +3,12 @@
 //
 // - la règle de sécurité (CSP) est présente et stricte ;
 // - rien n'est écrit en ligne dans la page (ni <style>, ni <script> avec du code, ni style=, ni onclick=…) ;
-// - aucun fichier n'est chargé depuis un autre site (pas de Google Fonts, pas de CDN) ;
-// - chaque fichier appelé par la page ou le style existe ;
+// - aucun fichier n'est chargé depuis un autre site (pas de Google Fonts, pas de CDN) et script.js reste sûr ;
+// - chaque fichier appelé par la page, le style ou sitemap.xml existe (vérification sensible à la casse) ;
 // - les polices embarquées sont toutes déclarées, présentes et accompagnées de leur licence ;
-// - les petits boutons gardent une cible tactile de 44 px.
+// - la structure sémantique (skip-link, landmarks, hiérarchie des titres, IDs, ancres) est valide ;
+// - l'ergonomie CSS (cibles tactiles >= 44 px, scroll-margin-top DEF-01, contraste Horreur >= 4,5:1, zéro classe morte) est préservée ;
+// - les médias Open Graph (apercu.png 1200x630), le portfolio (29 apps, 3–6 pilules, SVG local) et les mentions licence/contact sont conformes.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,15 +18,272 @@ import { fileURLToPath } from 'node:url';
 
 const racine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lire = (f) => fs.readFileSync(path.join(racine, f), 'utf8');
-const existe = (f) => fs.existsSync(path.join(racine, decodeURI(f)));
+
+function existe(f) {
+  if (!f || typeof f !== 'string') return false;
+  const propre = decodeURI(f).split(/[?#]/)[0].replace(/\\/g, '/').replace(/^\.\//, '');
+  if (!propre || propre.startsWith('/')) return false;
+  const segments = propre.split('/').filter(Boolean);
+  if (segments.length === 0 || segments.some((s) => s === '.' || s === '..')) return false;
+
+  let courant = racine;
+  for (let i = 0; i < segments.length; i += 1) {
+    const seg = segments[i];
+    let entries;
+    try {
+      entries = fs.readdirSync(courant, { withFileTypes: true });
+    } catch {
+      return false;
+    }
+    const correspondance = entries.find((e) => e.name === seg);
+    if (!correspondance) return false;
+    if (i === segments.length - 1) return correspondance.isFile();
+    if (!correspondance.isDirectory()) return false;
+    courant = path.join(courant, seg);
+  }
+  return false;
+}
+
 const html = lire('index.html');
 const css = lire('style.css');
 const js = lire('script.js');
+const htmlSansCommentaires = html.replace(/<!--[\s\S]*?-->/g, '');
+const cssSansCommentaires = css.replace(/\/\*[\s\S]*?\*\//g, '');
+
+function extraireBalises(source, nomTag) {
+  const re = new RegExp(`<${nomTag}\\b((?:[^>"']|"[^"]*"|'[^']*')*)>`, 'gi');
+  return [...source.matchAll(re)].map((m) => ({
+    brut: m[0],
+    attrs: m[1],
+    index: m.index,
+  }));
+}
+
+function extraireAttr(attrs, nom) {
+  const re = new RegExp(`(?:^|\\s)${nom}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>` + '`' + `]+))`, 'i');
+  const m = attrs.match(re);
+  return m ? (m[1] ?? m[2] ?? m[3] ?? '') : '';
+}
+
+function trouverMeta(cle, valeur) {
+  return extraireBalises(htmlSansCommentaires, 'meta').find(
+    (m) => extraireAttr(m.attrs, cle).toLowerCase() === valeur.toLowerCase()
+  );
+}
 
 function csp() {
-  const m = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
-  if (!m) return null;
-  return Object.fromEntries(m[1].split(';').map((d) => d.trim().split(/\s+/)).filter((d) => d[0]).map(([n, ...v]) => [n, v]));
+  const metaCsp = trouverMeta('http-equiv', 'Content-Security-Policy');
+  if (!metaCsp) return null;
+  const contenu = extraireAttr(metaCsp.attrs, 'content');
+  if (!contenu) return null;
+  return Object.fromEntries(
+    contenu
+      .split(';')
+      .map((d) => d.trim().split(/\s+/))
+      .filter((d) => d[0])
+      .map(([n, ...v]) => [n.toLowerCase(), v])
+  );
+}
+
+function supprimerCommentairesJs(source) {
+  let out = '';
+  let i = 0;
+  let quote = null;
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+    if (quote) {
+      out += ch;
+      if (ch === '\\' && i + 1 < source.length) {
+        out += next;
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
+      i += 2;
+      out += ' ';
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+function extraireBlocsGroupe(sourceHtml) {
+  const groupes = [];
+  const debutRe = /<div\b[^>]*\bclass=["'](?:[^"']*\s)?groupe(?:\s[^"']*)?["'][^>]*>/gi;
+  const divTagRe = /<\/?div\b[^>]*>/gi;
+  let match;
+  while ((match = debutRe.exec(sourceHtml)) !== null) {
+    let profondeur = 1;
+    divTagRe.lastIndex = match.index + match[0].length;
+    let tag;
+    while ((tag = divTagRe.exec(sourceHtml)) !== null) {
+      if (tag[0].startsWith('</')) profondeur -= 1;
+      else profondeur += 1;
+      if (profondeur === 0) {
+        groupes.push(sourceHtml.slice(match.index, tag.index + tag[0].length));
+        break;
+      }
+    }
+    assert.equal(profondeur, 0, 'balise <div class="groupe"> non fermée dans index.html');
+  }
+  return groupes;
+}
+
+function lireBlocCss(zone, debut) {
+  let prof = 1;
+  let j = debut;
+  let quote = null;
+  while (j < zone.length && prof > 0) {
+    const ch = zone[j];
+    if (quote) {
+      if (ch === '\\') {
+        j += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+    } else {
+      if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === '{') prof += 1;
+      else if (ch === '}') prof -= 1;
+    }
+    j += 1;
+  }
+  return { contenu: zone.slice(debut, j - 1), fin: j };
+}
+
+function parserDeclarationsCss(corps) {
+  const decls = new Map();
+  for (const part of corps.split(';')) {
+    const idx = part.indexOf(':');
+    if (idx === -1) continue;
+    const prop = part.slice(0, idx).trim().toLowerCase();
+    const val = part.slice(idx + 1).trim();
+    if (prop) decls.set(prop, val);
+  }
+  return decls;
+}
+
+function decouperSelecteursCss(entete) {
+  const res = [];
+  let courant = '';
+  let prof = 0;
+  for (const ch of entete) {
+    if (ch === '(') prof += 1;
+    else if (ch === ')') prof = Math.max(0, prof - 1);
+    if (ch === ',' && prof === 0) {
+      if (courant.trim()) res.push(courant.trim());
+      courant = '';
+    } else {
+      courant += ch;
+    }
+  }
+  if (courant.trim()) res.push(courant.trim());
+  return res;
+}
+
+function normaliserSelecteurCss(s) {
+  return s
+    .replace(/\s+/g, ' ')
+    .replace(/\s*([(),>+~])\s*/g, '$1')
+    .replace(/:is\(/g, ':is(')
+    .trim();
+}
+
+function parserCss(source) {
+  const reglesBase = [];
+  const medias = [];
+
+  function parcourir(zone, cible) {
+    let k = 0;
+    while (k < zone.length) {
+      const accolade = zone.indexOf('{', k);
+      if (accolade === -1) break;
+      const entete = zone.slice(k, accolade).trim();
+      const { contenu, fin } = lireBlocCss(zone, accolade + 1);
+      if (/^@media\b/i.test(entete)) {
+        const sousRegles = [];
+        parcourir(contenu, sousRegles);
+        medias.push({ condition: entete, regles: sousRegles });
+      } else {
+        cible.push({
+          selecteur: entete,
+          selecteurs: decouperSelecteursCss(entete),
+          declarations: parserDeclarationsCss(contenu),
+          brut: contenu,
+        });
+      }
+      k = fin;
+    }
+  }
+
+  parcourir(source, reglesBase);
+  return { reglesBase, medias };
+}
+
+function hexVersRgb(hex) {
+  const propre = hex.trim().replace(/^#/, '');
+  if (/^[0-9a-f]{3}$/i.test(propre)) {
+    return [...propre].map((c) => Number.parseInt(c + c, 16) / 255);
+  }
+  if (/^[0-9a-f]{6}$/i.test(propre)) {
+    return [0, 2, 4].map((i) => Number.parseInt(propre.slice(i, i + 2), 16) / 255);
+  }
+  throw new Error(`Couleur hexadécimale invalide : ${hex}`);
+}
+
+function luminanceRelative(hex) {
+  const [r, g, b] = hexVersRgb(hex).map((c) =>
+    c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  );
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function ratioContraste(hex1, hex2) {
+  const l1 = luminanceRelative(hex1);
+  const l2 = luminanceRelative(hex2);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+function normaliserPilule(texte) {
+  return texte
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\u00a0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function decoderEntitesTexte(texte) {
+  return texte
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 test('la page a une règle de sécurité (CSP) stricte', () => {
@@ -34,8 +293,20 @@ test('la page a une règle de sécurité (CSP) stricte', () => {
   assert.deepEqual(c['script-src'], ["'self'"]);
   assert.deepEqual(c['style-src'], ["'self'"]);
   assert.deepEqual(c['font-src'], ["'self'"]);
+  assert.deepEqual(c['img-src'], ["'self'"]);
   assert.deepEqual(c['object-src'], ["'none'"]);
   assert.deepEqual(c['base-uri'], ["'none'"]);
+  assert.deepEqual(c['form-action'], ["'none'"]);
+  assert.equal(c['connect-src'], undefined, 'connect-src ne doit pas être présent dans la CSP');
+
+  const metaReferrer = trouverMeta('name', 'referrer');
+  assert.ok(metaReferrer, '<meta name="referrer"> introuvable dans index.html');
+  assert.equal(
+    extraireAttr(metaReferrer.attrs, 'content').toLowerCase(),
+    'no-referrer',
+    'referrer doit valoir no-referrer'
+  );
+
   for (const [nom, valeurs] of Object.entries(c)) {
     assert.ok(!valeurs.includes("'unsafe-inline'"), `${nom} autorise 'unsafe-inline'`);
     assert.ok(!valeurs.includes("'unsafe-eval'"), `${nom} autorise 'unsafe-eval'`);
@@ -44,50 +315,482 @@ test('la page a une règle de sécurité (CSP) stricte', () => {
 });
 
 test('rien n\'est écrit en ligne dans la page (bloqué par la CSP)', () => {
-  assert.ok(!/<style[\s>]/i.test(html), 'un bloc <style> est écrit dans index.html : le mettre dans style.css');
-  assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>\s*\S/i.test(html), 'du code <script> est écrit dans index.html : le mettre dans script.js');
-  assert.ok(!/\sstyle="/i.test(html), 'un attribut style= est dans index.html : utiliser une classe de style.css');
-  assert.ok(!/\son[a-z]+="/i.test(html), 'un attribut onclick=… (ou autre on…=) est dans index.html : le mettre dans script.js');
+  assert.ok(!/<style[\s>]/i.test(htmlSansCommentaires), 'un bloc <style> est écrit dans index.html : le mettre dans style.css');
+  assert.ok(
+    !/<script(?![^>]*\bsrc=)[^>]*>\s*\S/i.test(htmlSansCommentaires),
+    'du code <script> est écrit dans index.html : le mettre dans script.js'
+  );
+
+  const toutesBalises = [...htmlSansCommentaires.matchAll(/<[a-zA-Z][a-zA-Z0-9-]*\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g)];
+  for (const m of toutesBalises) {
+    const attrs = m[1];
+    assert.ok(
+      !/(?:^|\s)style\s*=/i.test(attrs),
+      `un attribut style= est dans index.html : ${m[0].slice(0, 120)}`
+    );
+    assert.ok(
+      !/(?:^|\s)on[a-z]+\s*=/i.test(attrs),
+      `un attribut on…= est dans index.html : ${m[0].slice(0, 120)}`
+    );
+  }
 });
 
 test('aucun fichier n\'est chargé depuis un autre site (pas de Google Fonts, pas de CDN)', () => {
-  // Les liens <a href="https://…"> sont permis : on les clique, ils ne chargent rien.
-  // <link rel="canonical"> et les balises de partage (og:image) ne chargent rien non plus.
-  const balises = [...html.matchAll(/<(link|script|img|iframe|source|video|audio)\b[^>]*>/gi)].map((m) => m[0])
-    .filter((b) => !/rel="canonical"/.test(b));
-  for (const b of balises) assert.ok(!/(src|href)="(https?:)?\/\//i.test(b), `chargement externe : ${b.slice(0, 120)}`);
-  assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(html + css), 'Google Fonts est encore appelé');
-  assert.ok(!/@import/i.test(css), 'style.css importe une autre feuille');
-  assert.ok(!/url\(\s*["']?(https?:)?\/\//i.test(css), 'style.css utilise une ressource externe');
+  for (const tag of ['link', 'script', 'img', 'iframe', 'source', 'video', 'audio']) {
+    for (const b of extraireBalises(htmlSansCommentaires, tag)) {
+      if (tag === 'link' && extraireAttr(b.attrs, 'rel').toLowerCase() === 'canonical') continue;
+      const src = extraireAttr(b.attrs, 'src');
+      const href = extraireAttr(b.attrs, 'href');
+      for (const cible of [src, href]) {
+        if (!cible) continue;
+        assert.ok(!/^(https?:)?\/\//i.test(cible), `chargement externe interdit : ${b.brut.slice(0, 120)}`);
+      }
+    }
+  }
+  assert.ok(!/fonts\.(googleapis|gstatic)\.com/i.test(html + css), 'Google Fonts est encore appelé');
+  assert.ok(!/@import/i.test(cssSansCommentaires), 'style.css importe une autre feuille');
+  assert.ok(!/url\(\s*["']?(https?:)?\/\//i.test(cssSansCommentaires), 'style.css utilise une ressource externe');
   assert.ok(!/(fetch|import|importScripts)\s*\(\s*["'`](https?:)?\/\//.test(js), 'script.js contacte un autre site');
 });
 
-test('chaque fichier appelé par la page ou le style existe', () => {
-  const locaux = [
-    ...[...html.matchAll(/<(?:link|script|img)\b[^>]*\b(?:src|href)="([^"#:]+)"/gi)].map((m) => m[1]),
-    ...[...html.matchAll(/<a\b[^>]*\bhref="([^"#:?]+\.(?:pdf|txt|png))"/gi)].map((m) => m[1]),
-    ...[...css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)].map((m) => m[1]).filter((u) => !u.startsWith('data:')),
-  ];
+test('chaque fichier appelé par la page ou le style existe (sensible à la casse)', () => {
+  assert.ok(!/data:image\//i.test(html), 'index.html ne doit contenir aucune image data:image/ en Base64');
+
+  const locaux = [];
+  for (const tag of ['link', 'script', 'img']) {
+    for (const b of extraireBalises(htmlSansCommentaires, tag)) {
+      const ref = extraireAttr(b.attrs, 'src') || extraireAttr(b.attrs, 'href');
+      if (ref && !ref.startsWith('#') && !/^[a-z][a-z0-9+.-]*:/i.test(ref)) {
+        locaux.push(ref);
+      }
+    }
+  }
+  for (const b of extraireBalises(htmlSansCommentaires, 'a')) {
+    const href = extraireAttr(b.attrs, 'href');
+    if (href && /^[^#:?]+\.(?:pdf|txt|png)$/i.test(href) && !/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+      locaux.push(href);
+    }
+  }
+  for (const m of cssSansCommentaires.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
+    if (!m[1].startsWith('data:')) locaux.push(m[1]);
+  }
+
   assert.ok(locaux.includes('style.css') && locaux.includes('script.js'));
-  for (const f of locaux) assert.ok(existe(f), `${f} est appelé mais n'existe pas`);
+  for (const img of ['images/favicon.png', 'images/apple-touch-icon.png', 'images/logo.webp']) {
+    assert.ok(locaux.includes(img), `${img} doit être référencé dans index.html`);
+  }
+  for (const img of ['images/favicon.png', 'images/apple-touch-icon.png', 'images/logo.webp', 'apercu.png']) {
+    assert.ok(existe(img), `${img} est manquant (ou casse incorrecte)`);
+    assert.ok(fs.statSync(path.join(racine, img)).size > 0, `${img} est vide`);
+  }
+  for (const f of locaux) {
+    assert.ok(existe(f), `${f} est appelé mais n'existe pas sur disque (vérification sensible à la casse)`);
+  }
+
+  const pdfsDisque = fs.readdirSync(path.join(racine, 'regles'))
+    .filter((f) => f.toLowerCase().endsWith('.pdf'))
+    .map((f) => `regles/${f}`);
+  const pdfsHtml = [
+    ...new Set(
+      extraireBalises(htmlSansCommentaires, 'a')
+        .map((b) => extraireAttr(b.attrs, 'href'))
+        .filter((href) => /^regles\/[^#?]+\.pdf$/i.test(href))
+        .map((href) => decodeURI(href))
+    ),
+  ];
+  assert.ok(pdfsDisque.length > 0, 'aucun PDF trouvé dans regles/');
+  assert.deepEqual(pdfsHtml.sort(), pdfsDisque.sort(), 'les PDF de regles/ et ceux référencés dans index.html doivent correspondre exactement');
 });
 
 test('polices embarquées : déclarées, présentes et accompagnées de leur licence', () => {
-  const declarees = [...css.matchAll(/@font-face\s*\{[^}]*url\("([^"]+)"\)/g)].map((m) => m[1]);
+  const declarees = [...cssSansCommentaires.matchAll(/@font-face\s*\{[^}]*url\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1]);
   const fichiers = fs.readdirSync(path.join(racine, 'polices')).filter((f) => f.endsWith('.woff2')).map((f) => `polices/${f}`);
   assert.deepEqual([...declarees].sort(), [...fichiers].sort(), 'chaque police de polices/ doit être déclarée une fois dans style.css, et inversement');
-  const familles = new Set([...css.matchAll(/@font-face\s*\{[^}]*font-family:"([^"]+)"/g)].map((m) => m[1]));
+  const familles = new Set([...cssSansCommentaires.matchAll(/@font-face\s*\{[^}]*font-family:\s*["']([^"']+)["']/g)].map((m) => m[1]));
   assert.deepEqual([...familles].sort(), ['JetBrains Mono', 'Literata', 'Oxanium']);
   const tiers = lire('licences-tierces.txt');
   for (const [famille, licence] of [['Oxanium', 'polices/OFL-oxanium.txt'], ['Literata', 'polices/OFL-literata.txt'], ['JetBrains Mono', 'polices/OFL-jetbrains-mono.txt']]) {
+    assert.ok(existe(licence), `${licence} introuvable`);
     assert.ok(tiers.includes(famille), `${famille} n'est pas créditée dans licences-tierces.txt`);
     assert.ok(tiers.includes(licence), `licences-tierces.txt ne renvoie pas vers ${licence}`);
     assert.match(lire(licence), /SIL Open Font License/, `${licence} n'est pas la licence OFL`);
   }
 });
 
-test('les petits boutons gardent une cible tactile de 44 px', () => {
-  const regle = css.match(/\.petit-bouton\{([^}]*)\}/);
-  assert.ok(regle, 'règle .petit-bouton introuvable dans style.css');
-  assert.match(regle[1], /min-height:44px/, '.petit-bouton doit garder min-height:44px');
+test('les liens target="_blank" ont rel="noopener noreferrer" et les liens externes utilisent https://', () => {
+  const liens = extraireBalises(htmlSansCommentaires, 'a');
+  let nbExternesHttps = 0;
+  let nbTargetBlank = 0;
+  for (const lien of liens) {
+    const href = extraireAttr(lien.attrs, 'href');
+    const target = extraireAttr(lien.attrs, 'target');
+    const rel = extraireAttr(lien.attrs, 'rel');
+    assert.ok(href.length > 0, `lien <a> sans href : ${lien.brut}`);
+    assert.ok(!/^(?:http:\/\/|\/\/|javascript:|data:)/i.test(href), `protocole interdit dans href : ${href}`);
+    if (href.startsWith('https://')) nbExternesHttps += 1;
+    else if (!href.startsWith('#') && !href.startsWith('mailto:')) {
+      assert.ok(!/^[a-z][a-z0-9+.-]*:/i.test(href), `schéma inattendu dans href : ${href}`);
+      assert.ok(existe(href.split('#')[0]), `lien local cassé : ${href}`);
+    }
+    if (target.toLowerCase() === '_blank') {
+      nbTargetBlank += 1;
+      const tokens = rel.toLowerCase().split(/\s+/).filter(Boolean);
+      assert.ok(tokens.includes('noopener') && tokens.includes('noreferrer'), `target="_blank" sans rel="noopener noreferrer" : ${href}`);
+      const estHttps = href.startsWith('https://');
+      const estLocal = !/^[a-z][a-z0-9+.-]*:/i.test(href) && existe(href.split('#')[0]);
+      assert.ok(estHttps || estLocal, `lien target="_blank" non HTTPS ni fichier local : ${href}`);
+    }
+  }
+  assert.ok(nbExternesHttps > 0, 'aucun lien externe https:// détecté');
+  assert.ok(nbTargetBlank > 0, 'aucun lien target="_blank" détecté');
+});
+
+test('aucune mention obsolète à Google Fonts dans les mentions légales et la page', () => {
+  const mentions = htmlSansCommentaires.match(/<details\b[^>]*\bid=["']mentions["'][^>]*>([\s\S]*?)<\/details>/i);
+  assert.ok(mentions, 'section #mentions introuvable dans index.html');
+  assert.ok(!/google\s*fonts/i.test(mentions[1]), 'Google Fonts ne doit plus être mentionné dans #mentions');
+  assert.ok(!/google\s*fonts/i.test(html), 'Google Fonts ne doit plus être mentionné dans index.html');
+});
+
+test('landmarks sémantiques et lien d\'évitement (skip-link)', () => {
+  const skipLink = extraireBalises(htmlSansCommentaires, 'a').find((a) => {
+    const classes = extraireAttr(a.attrs, 'class').split(/\s+/);
+    return classes.includes('skip-link') && extraireAttr(a.attrs, 'href') === '#contenu';
+  });
+  assert.ok(skipLink, '<a class="skip-link" href="#contenu"> introuvable');
+
+  const header = extraireBalises(htmlSansCommentaires, 'header')[0];
+  assert.ok(header, '<header> introuvable');
+  assert.ok(skipLink.index < header.index, 'le skip-link doit précéder <header>');
+
+  const mainOuvrant = extraireBalises(htmlSansCommentaires, 'main').find(
+    (m) => extraireAttr(m.attrs, 'id') === 'contenu'
+  );
+  assert.ok(mainOuvrant, '<main id="contenu"> introuvable');
+  assert.ok(header.index < mainOuvrant.index, '<header> doit précéder <main>');
+
+  const finMain = htmlSansCommentaires.search(/<\/main\s*>/i);
+  assert.ok(finMain > mainOuvrant.index, '</main> introuvable');
+
+  const footer = extraireBalises(htmlSansCommentaires, 'footer')[0];
+  assert.ok(footer, '<footer> introuvable');
+  assert.ok(footer.index > finMain, '<footer> doit être placé après </main>');
+  assert.ok(
+    extraireAttr(footer.attrs, 'class').split(/\s+/).includes('page'),
+    '<footer> doit conserver la classe .page'
+  );
+});
+
+test('hiérarchie des titres continue, zéro ID dupliqué et zéro ancre interne cassée', () => {
+  const titres = [...htmlSansCommentaires.matchAll(/<h([1-6])\b([^>]*)>([\s\S]*?)<\/h\1>/gi)];
+  assert.ok(titres.length > 0, 'aucun titre détecté');
+  assert.equal(Number.parseInt(titres[0][1], 10), 1, 'le premier titre de la page doit être un <h1>');
+
+  let niveauPrecedent = 1;
+  for (const t of titres) {
+    const niveau = Number.parseInt(t[1], 10);
+    assert.ok(
+      niveau <= niveauPrecedent + 1,
+      `saut de niveau de titre h${niveauPrecedent} -> h${niveau} sur "${decoderEntitesTexte(t[3])}"`
+    );
+    niveauPrecedent = niveau;
+  }
+
+  const sectionAuteur = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']auteur["'][^>]*>([\s\S]*?)<\/section>/i);
+  assert.ok(sectionAuteur, 'section #auteur introuvable');
+  assert.ok(
+    extraireBalises(sectionAuteur[1], 'h2').some((h) => extraireAttr(h.attrs, 'class').split(/\s+/).includes('nom')),
+    '#auteur doit contenir <h2 class="nom">'
+  );
+
+  const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
+  assert.ok(sectionApps, 'section #applications introuvable');
+  const cartesApp = [...sectionApps[1].matchAll(/<article\b[^>]*\bclass=["'][^"']*\bapp\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi)];
+  assert.equal(cartesApp.length, 27, '27 cartes .app attendues dans #applications');
+  for (const carte of cartesApp) {
+    assert.match(carte[1], /<h4\b/i, 'chaque carte .app de #applications doit utiliser <h4>');
+  }
+
+  const footerBloc = htmlSansCommentaires.match(/<footer\b[^>]*>([\s\S]*?)<\/footer>/i);
+  assert.ok(footerBloc, '<footer> introuvable');
+  assert.match(footerBloc[1], /<h2\b/i, '<footer> doit contenir un <h2>');
+
+  const mentionsBloc = htmlSansCommentaires.match(/<details\b[^>]*\bid=["']mentions["'][^>]*>([\s\S]*?)<\/details>/i);
+  assert.ok(mentionsBloc, '#mentions introuvable');
+  assert.match(mentionsBloc[1], /<h3\b/i, '#mentions doit contenir des <h3>');
+  assert.ok(!/<h4\b/i.test(mentionsBloc[1]), '#mentions ne doit pas sauter vers <h4>');
+
+  const ids = new Set();
+  const balises = [...htmlSansCommentaires.matchAll(/<[a-zA-Z][a-zA-Z0-9-]*\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g)];
+  for (const b of balises) {
+    const id = extraireAttr(b[1], 'id');
+    if (!id) continue;
+    assert.ok(!ids.has(id), `attribut id dupliqué dans index.html : #${id}`);
+    ids.add(id);
+  }
+
+  for (const a of extraireBalises(htmlSansCommentaires, 'a')) {
+    const href = extraireAttr(a.attrs, 'href');
+    if (href.startsWith('#')) {
+      const cible = href.slice(1);
+      assert.ok(cible.length > 0 && ids.has(cible), `lien interne cassé : href="${href}"`);
+    }
+  }
+});
+
+test('ergonomie CSS, contraste WCAG AA et protection DEF-01 / code mort', () => {
+  const { reglesBase, medias } = parserCss(cssSansCommentaires);
+
+  const aScrollMargin = (regles) =>
+    regles.some((r) => {
+      const val = r.declarations.get('scroll-margin-top');
+      if (!val || /^0(?:px)?$/i.test(val)) return false;
+      const sels = r.selecteurs.map(normaliserSelecteurCss);
+      const aSection = sels.includes('section');
+      const aMainInteractif = sels.some((s) => s === 'main :is(a,button,summary,input)');
+      const aFooterInteractif = sels.some((s) => s === 'footer :is(a,button,summary,input)');
+      return aSection && aMainInteractif && aFooterInteractif;
+    });
+
+  assert.ok(
+    aScrollMargin(reglesBase),
+    'scroll-margin-top requis en base sur section, main :is(a,button,summary,input) et footer :is(a,button,summary,input)'
+  );
+
+  const mediaMobile = medias.find((m) => /\(\s*max-width\s*:\s*760px\s*\)/i.test(m.condition));
+  assert.ok(mediaMobile, '@media (max-width:760px) introuvable dans style.css');
+  assert.ok(
+    aScrollMargin(mediaMobile.regles),
+    'scroll-margin-top requis dans @media (max-width:760px) sur section et les contrôles interactifs (DEF-01)'
+  );
+
+  const trouverRegle = (selecteurCible) =>
+    reglesBase.find((r) =>
+      r.selecteurs.map(normaliserSelecteurCss).includes(normaliserSelecteurCss(selecteurCible))
+    );
+
+  const verifMinHeight44 = (selecteur) => {
+    const regle = trouverRegle(selecteur);
+    assert.ok(regle, `règle ${selecteur} introuvable dans style.css`);
+    const mh = regle.declarations.get('min-height') || '';
+    const m = mh.match(/^(\d+(?:\.\d+)?)px$/i);
+    assert.ok(m && Number.parseFloat(m[1]) >= 44, `${selecteur} doit définir min-height >= 44px (trouvé "${mh}")`);
+    return regle;
+  };
+
+  const regleBouton = verifMinHeight44('.bouton');
+  assert.equal(regleBouton.declarations.get('display'), 'inline-flex', '.bouton doit avoir display:inline-flex');
+  assert.equal(regleBouton.declarations.get('text-decoration'), 'none', '.bouton doit avoir text-decoration:none');
+
+  verifMinHeight44('.modes button');
+  verifMinHeight44('.filtre-bouton');
+  verifMinHeight44('.petit-bouton');
+
+  const regleRoot = trouverRegle(':root');
+  assert.ok(regleRoot, 'bloc :root introuvable dans style.css');
+  const couleurHorreur = regleRoot.declarations.get('--horreur');
+  const couleurTable = regleRoot.declarations.get('--table');
+  assert.ok(couleurHorreur && couleurTable, 'variables --horreur et --table requises dans :root');
+  const contraste = ratioContraste(couleurHorreur, couleurTable);
+  assert.ok(
+    contraste >= 4.5,
+    `contraste --horreur (${couleurHorreur}) sur --table (${couleurTable}) insuffisant : ${contraste.toFixed(2)}:1 (< 4.5:1)`
+  );
+
+  const classesMortes = ['app-tag', 'a-completer', 'telechargement', 'note-petite'];
+  for (const cls of classesMortes) {
+    assert.ok(!new RegExp(`\\.${cls}\\b`).test(cssSansCommentaires), `classe CSS morte .${cls} trouvée dans style.css`);
+  }
+  for (const b of [...htmlSansCommentaires.matchAll(/<[a-zA-Z][a-zA-Z0-9-]*\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g)]) {
+    const tokens = extraireAttr(b[1], 'class').split(/\s+/).filter(Boolean);
+    for (const cls of classesMortes) {
+      assert.ok(!tokens.includes(cls), `classe morte "${cls}" trouvée dans index.html`);
+    }
+  }
+});
+
+test('sûreté JavaScript (CSPRNG, zéro primitive dangereuse) et contrat DOM', () => {
+  const jsSansCommentaires = supprimerCommentairesJs(js);
+
+  assert.match(jsSansCommentaires, /\bcrypto\.getRandomValues\s*\(/, 'script.js doit utiliser crypto.getRandomValues');
+  assert.ok(!/\bMath\.random\b/.test(jsSansCommentaires), 'script.js ne doit pas utiliser Math.random');
+  assert.ok(!/\bvar\b/.test(jsSansCommentaires), 'script.js ne doit pas utiliser var');
+  assert.ok(
+    !/\b(?:innerHTML|outerHTML|insertAdjacentHTML)\b/.test(jsSansCommentaires),
+    'script.js ne doit pas utiliser innerHTML/outerHTML/insertAdjacentHTML'
+  );
+  assert.ok(!/\bdocument\.write\b/.test(jsSansCommentaires), 'script.js ne doit pas utiliser document.write');
+  assert.ok(!/\beval\s*\(/.test(jsSansCommentaires), 'script.js ne doit pas utiliser eval()');
+  assert.ok(!/\bnew\s+Function\b/.test(jsSansCommentaires), 'script.js ne doit pas utiliser new Function');
+
+  const idsHtml = new Set(
+    [...htmlSansCommentaires.matchAll(/<[a-zA-Z][a-zA-Z0-9-]*\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g)]
+      .map((b) => extraireAttr(b[1], 'id'))
+      .filter(Boolean)
+  );
+
+  const idsRequis = [
+    'de',
+    'valeur',
+    'resultat',
+    'lancer',
+    'historique-des',
+    'copier',
+    'email',
+    'copie-statut',
+    'applications',
+    'apps-outils',
+    'recherche-apps',
+    'effacer-recherche',
+    'apps-statut',
+    'apps-vide',
+    'reinitialiser-apps',
+  ];
+
+  const idsJs = new Set(
+    [...jsSansCommentaires.matchAll(/document\.getElementById\(\s*["']([^"']+)["']\s*\)/g)].map((m) => m[1])
+  );
+
+  for (const id of idsRequis) {
+    assert.ok(idsJs.has(id), `script.js doit référencer l'ID #${id}`);
+    assert.ok(idsHtml.has(id), `index.html doit contenir l'ID #${id} attendu par script.js`);
+  }
+  for (const id of idsJs) {
+    assert.ok(idsHtml.has(id), `script.js référence un ID absent de index.html : #${id}`);
+  }
+});
+
+test('médias Open Graph (apercu.png 1200x630), sitemap.xml et robots.txt valides', () => {
+  const pngBuf = fs.readFileSync(path.join(racine, 'apercu.png'));
+  assert.ok(pngBuf.length >= 24, 'apercu.png trop court');
+  const signaturePng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  assert.ok(pngBuf.subarray(0, 8).equals(signaturePng), 'apercu.png n\'a pas une signature PNG valide');
+  assert.equal(pngBuf.subarray(12, 16).toString('ascii'), 'IHDR', 'apercu.png : chunk IHDR manquant');
+  const largeur = pngBuf.readUInt32BE(16);
+  const hauteur = pngBuf.readUInt32BE(20);
+  assert.equal(largeur, 1200, `apercu.png doit faire 1200 px de large (trouvé ${largeur})`);
+  assert.equal(hauteur, 630, `apercu.png doit faire 630 px de haut (trouvé ${hauteur})`);
+
+  const metaOgImage = trouverMeta('property', 'og:image');
+  const metaOgWidth = trouverMeta('property', 'og:image:width');
+  const metaOgHeight = trouverMeta('property', 'og:image:height');
+  const metaTwitterCard = trouverMeta('name', 'twitter:card');
+  assert.ok(metaOgImage && extraireAttr(metaOgImage.attrs, 'content').endsWith('/apercu.png'), 'og:image doit pointer vers apercu.png');
+  assert.ok(metaOgWidth && extraireAttr(metaOgWidth.attrs, 'content') === String(largeur), 'og:image:width ne correspond pas à apercu.png');
+  assert.ok(metaOgHeight && extraireAttr(metaOgHeight.attrs, 'content') === String(hauteur), 'og:image:height ne correspond pas à apercu.png');
+  assert.ok(
+    metaTwitterCard && extraireAttr(metaTwitterCard.attrs, 'content') === 'summary_large_image',
+    'twitter:card doit valoir summary_large_image'
+  );
+
+  assert.ok(existe('sitemap.xml'), 'sitemap.xml manquant');
+  const baseUrl = 'https://ferrusdantioch.github.io/omni-systeme/';
+  const sitemap = lire('sitemap.xml');
+  const locs = [...sitemap.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => m[1]);
+  assert.ok(locs.length >= 5, `au moins 5 URLs attendues dans sitemap.xml (trouvé ${locs.length})`);
+  for (const loc of locs) {
+    assert.ok(loc.startsWith(baseUrl), `URL inattendue dans sitemap.xml : ${loc}`);
+    const relatif = loc.slice(baseUrl.length);
+    const fichier = relatif === '' ? 'index.html' : relatif;
+    assert.ok(existe(fichier), `URL sitemap.xml introuvable sur disque (sensible à la casse) : ${fichier}`);
+  }
+
+  assert.ok(existe('robots.txt'), 'robots.txt manquant');
+  const robots = lire('robots.txt');
+  assert.match(robots, /^User-agent:\s*\*/im, 'robots.txt : User-agent: * manquant');
+  assert.match(robots, /^Allow:\s*\//im, 'robots.txt : Allow: / manquant');
+  assert.match(robots, new RegExp(`^Sitemap:\\s*${baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}sitemap\\.xml\\s*$`, 'im'));
+});
+
+test('portfolio #applications, compteurs et conformité SKILL.md (licence & contact)', () => {
+  const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
+  assert.ok(sectionApps, 'section #applications introuvable');
+  const blocApps = sectionApps[1];
+
+  assert.match(blocApps, /<ul\b[^>]*\bclass=["'][^"']*\bpromesses\b[^"']*["'][^>]*>[\s\S]*?100&nbsp;%\s*gratuit[\s\S]*?Sans compte[\s\S]*?Local\s*(?:&amp;|&)\s*hors ligne[\s\S]*?<\/ul>/i);
+  assert.match(blocApps, /<details\b[^>]*\bclass=["'][^"']*\bnote-android\b[^"']*["'][^>]*>/i, '<details class="note-android"> manquant');
+  assert.ok(blocApps.includes('>Ouvrir Omni-Agenda<'), 'le bouton d\'Omni-Agenda doit afficher exactement "Ouvrir Omni-Agenda"');
+
+  const vedettes = [...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\bvedette\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi)];
+  const cartes = [...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\bapp\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi)];
+  assert.equal(vedettes.length, 2, '2 cartes .vedette attendues');
+  assert.equal(cartes.length, 27, '27 cartes .app attendues');
+  assert.equal(vedettes.length + cartes.length, 29, '29 applications au total attendues');
+
+  const groupes = extraireBlocsGroupe(blocApps);
+  assert.equal(groupes.length, 4, `4 groupes attendus, trouvé ${groupes.length}`);
+  const comptesParCategorie = new Map([
+    ['toutes', vedettes.length + cartes.length],
+    ['jdr', vedettes.filter((v) => extraireAttr(v[1], 'data-categorie') === 'jdr').length],
+  ]);
+
+  for (const bloc of groupes) {
+    const catMatch = bloc.match(/^<div\b([^>]*)>/i);
+    const cat = catMatch ? extraireAttr(catMatch[1], 'data-categorie') : '';
+    const titre = bloc.match(/<div\b[^>]*\bclass=["'](?:[^"']*\s)?groupe-titre(?:\s[^"']*)?["'][^>]*>[\s\S]*?<span\b[^>]*>\s*(\d+)\s+applications?\s*<\/span>/i);
+    assert.ok(titre, 'compteur <span>N applications</span> introuvable dans un .groupe');
+    const declare = Number.parseInt(titre[1], 10);
+    const nbCartes = [...bloc.matchAll(/<article\b[^>]*\bclass=["'](?:[^"']*\s)?app(?:\s[^"']*)?["'][^>]*>/gi)].length;
+    assert.equal(nbCartes, declare, `compteur groupe (${declare}) != nombre réel de cartes (${nbCartes})`);
+    if (cat) comptesParCategorie.set(cat, nbCartes);
+  }
+
+  const boutonsFiltre = [...blocApps.matchAll(/<button\b([^>]*\bclass=["'][^"']*\bfiltre-bouton\b[^"']*["'][^>]*)>([\s\S]*?)<\/button>/gi)];
+  const attendusFiltres = [
+    ['toutes', 29],
+    ['jdr', 2],
+    ['bureautique', 8],
+    ['quotidien', 12],
+    ['creation', 4],
+    ['jeux', 3],
+  ];
+  assert.equal(boutonsFiltre.length, attendusFiltres.length, '6 boutons .filtre-bouton attendus');
+  for (const [cat, attendu] of attendusFiltres) {
+    assert.equal(comptesParCategorie.get(cat), attendu, `nombre réel de cartes pour "${cat}" != ${attendu}`);
+    const bouton = boutonsFiltre.find((b) => extraireAttr(b[1], 'data-categorie') === cat);
+    assert.ok(bouton, `bouton .filtre-bouton manquant pour la catégorie "${cat}"`);
+    const label = decoderEntitesTexte(bouton[2]);
+    const nbLabel = label.match(/\((\d+)\)\s*$/);
+    assert.ok(nbLabel, `compteur "(N)" manquant sur le bouton filtre "${label}"`);
+    assert.equal(Number.parseInt(nbLabel[1], 10), attendu, `compteur du bouton "${label}" != ${attendu}`);
+  }
+
+  const pilulesRedondantes = new Set(['hors ligne', 'gratuit', '100 % gratuit', '100% gratuit', 'sans compte']);
+  for (const carte of [...vedettes, ...cartes]) {
+    const corps = carte[2];
+    assert.match(
+      corps,
+      /<svg\b[^>]*\bclass=["'][^"']*\bapp-ico\b[^"']*["'][^>]*>[\s\S]*?<\/svg>/i,
+      'chaque carte application doit contenir une icône SVG locale .app-ico'
+    );
+    const liste = corps.match(/<ul\b[^>]*\bclass=["'][^"']*\bfonctions\b[^"']*["'][^>]*>([\s\S]*?)<\/ul>/i);
+    assert.ok(liste, 'liste <ul class="fonctions"> manquante sur une carte');
+    const pilules = [...liste[1].matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)].map((m) => normaliserPilule(decoderEntitesTexte(m[1])));
+    assert.ok(
+      pilules.length >= 3 && pilules.length <= 6,
+      `nombre de pilules hors norme SKILL.md (3..6) : trouvé ${pilules.length} (${pilules.join(', ')})`
+    );
+    for (const p of pilules) {
+      assert.ok(
+        !pilulesRedondantes.has(p),
+        `pilule redondante avec .promesses détectée sur une carte : "${p}"`
+      );
+    }
+  }
+
+  const readme = lire('README.md');
+  const license = lire('LICENSE');
+  const mentions = htmlSansCommentaires.match(/<details\b[^>]*\bid=["']mentions["'][^>]*>([\s\S]*?)<\/details>/i)[1];
+  const emailOfficiel = 'omni-systeme.choking513@passmail.net';
+
+  assert.ok(readme.includes('CC BY-NC-ND 4.0'), 'README.md doit mentionner CC BY-NC-ND 4.0');
+  assert.match(readme, /usage commercial est\s+interdit/i, 'README.md doit inclure l\'explication en français de la licence');
+  assert.ok(readme.includes(emailOfficiel), 'README.md doit contenir l\'e-mail officiel');
+
+  assert.ok(license.includes('CC BY-NC-ND 4.0'), 'LICENSE doit mentionner CC BY-NC-ND 4.0');
+  assert.match(license, /Traduction française officielle/i, 'LICENSE doit contenir la traduction française officielle');
+
+  assert.match(mentions, /(?:CC|Creative\s+Commons)\s+BY-NC-ND\s+4\.0/i, '#mentions doit mentionner CC BY-NC-ND 4.0');
+  assert.match(mentions, /usage commercial est\s+interdit/i, '#mentions doit inclure l\'explication en français de la licence');
+  assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
