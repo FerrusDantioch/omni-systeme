@@ -8,7 +8,7 @@
 // - les polices embarquées sont toutes déclarées, présentes et accompagnées de leur licence ;
 // - la structure sémantique (skip-link, landmarks, hiérarchie des titres, IDs, ancres) est valide ;
 // - l'ergonomie CSS (cibles tactiles >= 44 px, scroll-margin-top DEF-01, contraste Horreur >= 4,5:1, zéro classe morte) est préservée ;
-// - les médias Open Graph (apercu.png 1200x630), le portfolio (29 apps, 3–6 pilules, SVG local) et les mentions licence/contact sont conformes.
+// - les médias Open Graph (apercu.png 1200x630), le portfolio (30 apps, 3–6 pilules, SVG local) et les mentions licence/contact sont conformes.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -506,7 +506,7 @@ test('hiérarchie des titres continue, zéro ID dupliqué et zéro ancre interne
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const cartesApp = [...sectionApps[1].matchAll(/<article\b[^>]*\bclass=["'][^"']*\bapp\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi)];
-  assert.equal(cartesApp.length, 27, '27 cartes .app attendues dans #applications');
+  assert.equal(cartesApp.length, 28, '28 cartes .app attendues dans #applications');
   for (const carte of cartesApp) {
     assert.match(carte[1], /<h4\b/i, 'chaque carte .app de #applications doit utiliser <h4>');
   }
@@ -714,8 +714,8 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   const vedettes = [...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\bvedette\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi)];
   const cartes = [...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\bapp\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi)];
   assert.equal(vedettes.length, 2, '2 cartes .vedette attendues');
-  assert.equal(cartes.length, 27, '27 cartes .app attendues');
-  assert.equal(vedettes.length + cartes.length, 29, '29 applications au total attendues');
+  assert.equal(cartes.length, 28, '28 cartes .app attendues');
+  assert.equal(vedettes.length + cartes.length, 30, '30 applications au total attendues');
 
   const groupes = extraireBlocsGroupe(blocApps);
   assert.equal(groupes.length, 4, `4 groupes attendus, trouvé ${groupes.length}`);
@@ -737,10 +737,10 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
 
   const boutonsFiltre = [...blocApps.matchAll(/<button\b([^>]*\bclass=["'][^"']*\bfiltre-bouton\b[^"']*["'][^>]*)>([\s\S]*?)<\/button>/gi)];
   const attendusFiltres = [
-    ['toutes', 29],
+    ['toutes', 30],
     ['jdr', 2],
     ['bureautique', 8],
-    ['quotidien', 12],
+    ['quotidien', 13],
     ['creation', 4],
     ['jeux', 3],
   ];

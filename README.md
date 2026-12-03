@@ -16,15 +16,15 @@ faces (d20) et décliné en quatre univers.
 - **Quatre univers** : Cyberpunk, Fantasy, Space opéra, Horreur / enquête.
   Chacun a son livret de règles et ses fiches de personnage, à télécharger en
   PDF.
-- **Les 29 applications de l'Omni-système**, toutes gratuites (avec recherche instantanée et filtres par catégorie) :
+- **Les 30 applications de l'Omni-système**, toutes gratuites (avec recherche instantanée et filtres par catégorie) :
   - pour la table de jeu : Omni-Grimoire, Omni-Oracle (avec son guide
     d'utilisation et son livret à imprimer) ;
   - écriture, lecture, écoute et bureautique : Omni-Romancier, Omni-Texte,
     Omni-Tableur, Omni-PDF, Omni-Schéma, Omni-Liseuse, Omni-Musique, Omni-Calculateur ;
   - bien-être, sport, accessibilité et organisation : Refuge, Cap, Ma fiche
     (soutien aux personnes IMC), Omni-Budget, Omni-Calories, Omni-Agenda,
-    Omni-Courses, Omni-Cooking, Omni-Notes, Omni-Time, Omni-Animalia,
-    Omni-MediKit ;
+    Omni-Courses, Omni-Cooking, Omni-Notes, Omni-Time, Omni-Réveil,
+    Omni-Animalia, Omni-MediKit ;
   - création de contenu : Omni-Prompteur, Omni-Transcripteur, Omni-Vidéo,
     Omni-Photo ;
   - jeux : Omni-Défense, Omni-Arcade, Omni-Réflexion.
