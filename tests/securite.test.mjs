@@ -778,6 +778,11 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.match(htmlSansCommentaires, /id=["']lightbox-legende["']/i, '#lightbox-legende requis');
   assert.match(cssSansCommentaires, /\.capture-btn\{[^}]*cursor:zoom-in/i, '.capture-btn doit utiliser cursor:zoom-in');
   assert.match(cssSansCommentaires, /\.lightbox-img\{[^}]*object-fit:contain/i, '.lightbox-img doit conserver les proportions via object-fit:contain');
+  assert.match(cssSansCommentaires, /\.lightbox-cadre\{[^}]*max-width:96vw/i, '.lightbox-cadre doit autoriser jusqu’à 96vw sur grand écran');
+  assert.match(cssSansCommentaires, /\.lightbox-img\{[^}]*width:auto[^}]*max-height:85vh[^}]*object-fit:contain/i, '.lightbox-img doit préserver la netteté native (width:auto, max-height:85vh, object-fit:contain)');
+  assert.doesNotMatch(cssSansCommentaires, /\.lightbox-img\{[^}]*(?:width:100%|filter:|transform:)/i, '.lightbox-img ne doit pas étirer en width:100% ni appliquer de filtre/transformation floutante');
+  assert.doesNotMatch(cssSansCommentaires, /\.lightbox\{[^}]*(?:backdrop-filter:|filter:)/i, '.lightbox ne doit pas appliquer de filtre de flou');
+  assert.match(js, /lightboxImg\.setAttribute\(\s*["']src["']\s*,\s*src\s*\)/, 'script.js doit charger le fichier d’origine dans #lightbox-img');
   assert.match(js, /\.capture-btn/, 'script.js doit gérer les clics sur .capture-btn');
   assert.match(js, /Escape/, 'script.js doit fermer la lightbox sur Escape');
   for (const [cat, attendu] of attendusFiltres) {

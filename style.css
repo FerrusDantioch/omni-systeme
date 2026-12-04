@@ -181,13 +181,12 @@ section:first-of-type{border-top:0}
 .capture figcaption{font-size:.8rem;color:var(--discret);line-height:1.35}
 .statut-perso{margin-top:auto;padding-top:10px;border-top:1px dashed var(--trait);font-family:var(--f-titre);font-size:.78rem;letter-spacing:.04em;color:var(--discret)}
 body.lightbox-ouverte{overflow:hidden}
-.lightbox{position:fixed;inset:0;z-index:200;background:rgba(10,8,16,.88);backdrop-filter:blur(6px);display:grid;place-items:center;padding:12px}
-.lightbox-cadre{width:min(94vw,1360px);max-height:94vh;background:var(--table);border:1px solid var(--trait);border-top:3px solid var(--omni);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 48px rgba(0,0,0,.65)}
-.lightbox-cadre.portrait{width:min(94vw,540px)}
+.lightbox{position:fixed;inset:0;z-index:200;background:rgba(10,8,16,.92);display:grid;place-items:center;padding:12px}
+.lightbox-cadre{width:fit-content;min-width:min(96vw,320px);max-width:96vw;max-height:95vh;background:var(--table);border:1px solid var(--trait);border-top:3px solid var(--omni);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 18px 48px rgba(0,0,0,.65)}
+.lightbox-cadre.portrait{max-width:min(96vw,560px)}
 .lightbox-tete{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:0 0 auto}
-.lightbox-corps{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.lightbox-img{display:block;width:100%;height:auto;max-width:100%;max-height:80vh;object-fit:contain;border-radius:8px;border:1px solid var(--trait);background:var(--nuit)}
-.lightbox-cadre.portrait .lightbox-img{width:auto;height:min(80vh,760px);max-width:100%;max-height:80vh;object-fit:contain}
+.lightbox-corps{flex:1 1 auto;min-width:0;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lightbox-img{display:block;width:auto;height:auto;max-width:min(100%,calc(96vw - 26px));max-height:85vh;object-fit:contain;border-radius:8px;border:1px solid var(--trait);background:var(--nuit)}
 .lightbox-legende{font-size:.9rem;color:var(--discret);text-align:center;flex:0 0 auto}
 .lightbox-fermer{min-width:88px}
 .github{margin-top:20px;color:var(--discret);font-size:.95rem}
@@ -228,9 +227,8 @@ summary{cursor:pointer;display:list-item;min-height:44px;padding:10px 18px;font-
   .ouverture,.roman,.univers,.contacts,.vedette,.apps-perso,.captures-grille.trois{grid-template-columns:minmax(0,1fr)}
   .captures-grille.mobile{grid-template-columns:minmax(0,220px)}
   .lightbox{padding:8px}
-  .lightbox-cadre,.lightbox-cadre.portrait{width:96vw;max-height:94vh;padding:8px 10px}
-  .lightbox-img{max-height:76vh}
-  .lightbox-cadre.portrait .lightbox-img{width:auto;height:auto;max-width:100%;max-height:76vh}
+  .lightbox-cadre,.lightbox-cadre.portrait{width:fit-content;min-width:min(96vw,280px);max-width:96vw;max-height:94vh;padding:8px 10px}
+  .lightbox-img{max-width:min(100%,calc(96vw - 22px));max-height:78vh}
   .auteur{grid-template-columns:minmax(0,1fr)}
   section{padding-block:48px}
   section,#contenu,main :is(a,button,summary,input),footer :is(a,button,summary,input){scroll-margin-top:calc(env(safe-area-inset-top,0px) + 112px)}
