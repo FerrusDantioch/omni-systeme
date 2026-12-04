@@ -763,6 +763,23 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   }
   assert.match(blocApps, /Outils personnels \(non distribués\)/i);
   assert.match(blocApps, /non téléchargeable · non publié sur GitHub/i);
+
+  const boutonsCapture = [...blocApps.matchAll(/<button\b([^>]*\bclass=["'][^"']*\bcapture-btn\b[^"']*["'][^>]*)>([\s\S]*?)<\/button>/gi)];
+  assert.equal(boutonsCapture.length, capturesAttendues.length, 'chaque capture doit être enveloppée dans un <button class="capture-btn">');
+  for (const btn of boutonsCapture) {
+    assert.equal(extraireAttr(btn[1], 'type'), 'button');
+    assert.ok(extraireAttr(btn[1], 'aria-label').trim().length >= 10, 'capture-btn doit avoir un aria-label explicite');
+    assert.match(btn[2], /<img\b/i, 'capture-btn doit contenir l’image de capture');
+  }
+
+  assert.match(htmlSansCommentaires, /<div\b[^>]*\bid=["']lightbox["'][^>]*\brole=["']dialog["'][^>]*\bhidden\b/i, 'modale #lightbox requise');
+  assert.match(htmlSansCommentaires, /id=["']lightbox-fermer["']/i, '#lightbox-fermer requis');
+  assert.match(htmlSansCommentaires, /id=["']lightbox-img["']/i, '#lightbox-img requis');
+  assert.match(htmlSansCommentaires, /id=["']lightbox-legende["']/i, '#lightbox-legende requis');
+  assert.match(cssSansCommentaires, /\.capture-btn\{[^}]*cursor:zoom-in/i, '.capture-btn doit utiliser cursor:zoom-in');
+  assert.match(cssSansCommentaires, /\.lightbox-img\{[^}]*object-fit:contain/i, '.lightbox-img doit conserver les proportions via object-fit:contain');
+  assert.match(js, /\.capture-btn/, 'script.js doit gérer les clics sur .capture-btn');
+  assert.match(js, /Escape/, 'script.js doit fermer la lightbox sur Escape');
   for (const [cat, attendu] of attendusFiltres) {
     assert.equal(comptesParCategorie.get(cat), attendu, `nombre réel de cartes pour "${cat}" != ${attendu}`);
     const bouton = boutonsFiltre.find((b) => extraireAttr(b[1], 'data-categorie') === cat);

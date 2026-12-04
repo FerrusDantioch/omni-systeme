@@ -764,7 +764,7 @@
 
     <div class="groupe groupe-perso" data-categorie="personnel">
       <div class="groupe-titre"><h3>Outils personnels (non distribués)</h3><span>3 applications</span></div>
-      <p class="groupe-note">Trois applications conçues par Ferrus Dantioch pour son usage personnel quotidien : elles ne sont ni téléchargeables ni publiées sur GitHub. Leur code reste protégé sous licence Creative Commons BY-NC-ND 4.0 (© 2026 Ferrus Dantioch).</p>
+      <p class="groupe-note">Trois applications conçues par Ferrus Dantioch pour son usage personnel quotidien : elles ne sont ni téléchargeables ni publiées sur GitHub. Leur code reste protégé sous licence Creative Commons BY-NC-ND 4.0 (© 2026 Ferrus Dantioch). Clique sur une capture pour l'ouvrir en grand.</p>
       <div class="apps apps-perso">
         <article class="app app-perso app-large">
           <p class="etiquette">Usage personnel · Non distribué</p>
@@ -782,15 +782,21 @@
           </ul>
           <div class="captures-grille trois">
             <figure class="capture">
-              <img src="assets/captures/omni-brain-assistant.png" alt="Interface de l'onglet Assistant d'Omni-brain sur PC : liste des discussions locales, sélecteur de routage Auto, Local ou Cloud et choix rapide du modèle local." width="1280" height="720" loading="lazy" decoding="async">
+              <button type="button" class="capture-btn" aria-label="Agrandir la capture : Omni-brain — Assistant généraliste et routage">
+                <img src="assets/captures/omni-brain-assistant.png" alt="Interface de l'onglet Assistant d'Omni-brain sur PC : liste des discussions locales, sélecteur de routage Auto, Local ou Cloud et choix rapide du modèle local." width="512" height="268" loading="lazy" decoding="async">
+              </button>
               <figcaption>Assistant généraliste &amp; routage</figcaption>
             </figure>
             <figure class="capture">
-              <img src="assets/captures/omni-brain-createur.png" alt="Atelier Créateur d'Omni-brain : analyse déterministe de statistiques locales sans chiffre inventé, préparation d'angles éditoriaux et export vers Omni-Prompteur." width="1280" height="720" loading="lazy" decoding="async">
+              <button type="button" class="capture-btn" aria-label="Agrandir la capture : Omni-brain — Atelier Créateur et Omni-Prompteur">
+                <img src="assets/captures/omni-brain-createur.png" alt="Atelier Créateur d'Omni-brain : analyse déterministe de statistiques locales sans chiffre inventé, préparation d'angles éditoriaux et export vers Omni-Prompteur." width="512" height="306" loading="lazy" decoding="async">
+              </button>
               <figcaption>Atelier Créateur &amp; Omni-Prompteur</figcaption>
             </figure>
             <figure class="capture">
-              <img src="assets/captures/omni-brain-confidentialite.png" alt="Écran Paramètres IA et garde-fous de confidentialité d'Omni-brain : chiffrement DPAPI des clés, contrôle d'envoi des fichiers locaux et options de recherche web." width="1280" height="720" loading="lazy" decoding="async">
+              <button type="button" class="capture-btn" aria-label="Agrandir la capture : Omni-brain — Confidentialité et Paramètres IA">
+                <img src="assets/captures/omni-brain-confidentialite.png" alt="Écran Paramètres IA et garde-fous de confidentialité d'Omni-brain : chiffrement DPAPI des clés, contrôle d'envoi des fichiers locaux et options de recherche web." width="512" height="129" loading="lazy" decoding="async">
+              </button>
               <figcaption>Confidentialité &amp; Paramètres IA</figcaption>
             </figure>
           </div>
@@ -813,7 +819,9 @@
           </ul>
           <div class="captures-grille mobile">
             <figure class="capture">
-              <img src="assets/captures/omni-brain-link.jpg" alt="Interface mobile d'Omni-brain Link sur téléphone : discussion directe avec l'assistant, barres d'étapes de progression, notes rapides et navigation Wi-Fi ou Tailscale." width="720" height="1280" loading="lazy" decoding="async">
+              <button type="button" class="capture-btn" aria-label="Agrandir la capture : Compagnon mobile Omni-brain Link">
+                <img src="assets/captures/omni-brain-link.jpg" alt="Interface mobile d'Omni-brain Link sur téléphone : discussion directe avec l'assistant, barres d'étapes de progression, notes rapides et navigation Wi-Fi ou Tailscale." width="292" height="512" loading="lazy" decoding="async">
+              </button>
               <figcaption>Compagnon mobile Omni-brain Link</figcaption>
             </figure>
           </div>
@@ -836,7 +844,9 @@
           </ul>
           <div class="captures-grille une">
             <figure class="capture">
-              <img src="assets/captures/omni-sentinelle.png" alt="Interface d'Omni-Sentinelle sur Windows : tableau d'audit de sécurité en lecture seule, fiches de remédiation Comment combler et boutons d'export." width="1280" height="720" loading="lazy" decoding="async">
+              <button type="button" class="capture-btn" aria-label="Agrandir la capture : Omni-Sentinelle — Audit Windows et fiches Comment combler">
+                <img src="assets/captures/omni-sentinelle.png" alt="Interface d'Omni-Sentinelle sur Windows : tableau d'audit de sécurité en lecture seule, fiches de remédiation Comment combler et boutons d'export." width="512" height="148" loading="lazy" decoding="async">
+              </button>
               <figcaption>Audit Windows &amp; fiches «&nbsp;Comment combler&nbsp;»</figcaption>
             </figure>
           </div>
@@ -950,6 +960,19 @@
     </div>
   </details>
 </footer>
+
+<div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-legende" hidden>
+  <div class="lightbox-cadre">
+    <div class="lightbox-tete">
+      <span class="etiquette">Aperçu agrandi</span>
+      <button type="button" class="petit-bouton lightbox-fermer" id="lightbox-fermer" aria-label="Fermer l'aperçu agrandi">Fermer</button>
+    </div>
+    <div class="lightbox-corps">
+      <img id="lightbox-img" class="lightbox-img" alt="">
+    </div>
+    <p id="lightbox-legende" class="lightbox-legende"></p>
+  </div>
+</div>
 
 <script src="script.js"></script>
 

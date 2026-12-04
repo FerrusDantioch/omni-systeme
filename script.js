@@ -372,4 +372,84 @@
       appliquerFiltres();
     }
   }
+
+  const lightbox = document.getElementById("lightbox");
+  const lightboxCadre = lightbox ? lightbox.querySelector(".lightbox-cadre") : null;
+  const lightboxImg = document.getElementById("lightbox-img");
+  const lightboxLegende = document.getElementById("lightbox-legende");
+  const lightboxFermer = document.getElementById("lightbox-fermer");
+  const boutonsCapture = document.querySelectorAll(".capture-btn");
+  let dernierDeclencheur = null;
+
+  function majOrientationLightbox(largeur, hauteur) {
+    if (!lightboxCadre) return;
+    lightboxCadre.classList.toggle("portrait", hauteur > largeur && hauteur > 0);
+  }
+
+  function ouvrirLightbox(bouton) {
+    if (!lightbox || !lightboxImg || !lightboxLegende || !lightboxFermer) return;
+    const img = bouton.querySelector("img");
+    if (!img) return;
+    const src = img.getAttribute("src");
+    if (!src) return;
+    const alt = img.getAttribute("alt") || "";
+    const figure = bouton.closest(".capture");
+    const legende = figure ? figure.querySelector("figcaption") : null;
+    const w = img.naturalWidth || Number(img.getAttribute("width")) || 0;
+    const h = img.naturalHeight || Number(img.getAttribute("height")) || 0;
+
+    majOrientationLightbox(w, h);
+    lightboxImg.setAttribute("src", src);
+    lightboxImg.setAttribute("alt", alt);
+    lightboxLegende.textContent =
+      legende && legende.textContent ? legende.textContent.trim() : alt;
+
+    dernierDeclencheur = bouton;
+    document.body.classList.add("lightbox-ouverte");
+    lightbox.hidden = false;
+    lightboxFermer.focus();
+  }
+
+  function fermerLightbox() {
+    if (!lightbox || lightbox.hidden) return;
+    lightbox.hidden = true;
+    document.body.classList.remove("lightbox-ouverte");
+    if (lightboxCadre) {
+      lightboxCadre.classList.remove("portrait");
+    }
+    if (lightboxImg) {
+      lightboxImg.removeAttribute("src");
+      lightboxImg.setAttribute("alt", "");
+    }
+    if (lightboxLegende) {
+      lightboxLegende.textContent = "";
+    }
+    if (dernierDeclencheur && typeof dernierDeclencheur.focus === "function") {
+      dernierDeclencheur.focus();
+    }
+    dernierDeclencheur = null;
+  }
+
+  if (lightbox && lightboxImg && lightboxLegende && lightboxFermer && boutonsCapture.length > 0) {
+    lightboxImg.addEventListener("load", () => {
+      if (!lightbox.hidden && lightboxImg.naturalWidth && lightboxImg.naturalHeight) {
+        majOrientationLightbox(lightboxImg.naturalWidth, lightboxImg.naturalHeight);
+      }
+    });
+    boutonsCapture.forEach((bouton) => {
+      bouton.addEventListener("click", () => ouvrirLightbox(bouton));
+    });
+    lightboxFermer.addEventListener("click", fermerLightbox);
+    lightbox.addEventListener("click", (event) => {
+      if (event.target === lightbox) {
+        fermerLightbox();
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !lightbox.hidden) {
+        event.preventDefault();
+        fermerLightbox();
+      }
+    });
+  }
 })();
