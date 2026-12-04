@@ -294,14 +294,15 @@
         <button type="button" class="petit-bouton" id="effacer-recherche" hidden>Effacer</button>
       </div>
       <div class="filtres-apps" role="group" aria-label="Filtrer les applications par catégorie">
-        <button type="button" class="filtre-bouton" data-categorie="toutes" aria-pressed="true">Toutes (30)</button>
+        <button type="button" class="filtre-bouton" data-categorie="toutes" aria-pressed="true">Toutes (33)</button>
         <button type="button" class="filtre-bouton" data-categorie="jdr" aria-pressed="false">Jeu de rôle (2)</button>
         <button type="button" class="filtre-bouton" data-categorie="bureautique" aria-pressed="false">Écriture &amp; bureautique (8)</button>
         <button type="button" class="filtre-bouton" data-categorie="quotidien" aria-pressed="false">Bien-être &amp; quotidien (13)</button>
         <button type="button" class="filtre-bouton" data-categorie="creation" aria-pressed="false">Création de contenu (4)</button>
         <button type="button" class="filtre-bouton" data-categorie="jeux" aria-pressed="false">Jeux (3)</button>
+        <button type="button" class="filtre-bouton" data-categorie="personnel" aria-pressed="false">Outils personnels (3)</button>
       </div>
-      <p class="apps-statut" id="apps-statut" aria-live="polite">30 applications affichées</p>
+      <p class="apps-statut" id="apps-statut" aria-live="polite">33 applications affichées</p>
     </div>
 
     <article class="vedette" data-categorie="jdr">
@@ -757,6 +758,89 @@
             <li>Scores locaux</li>
           </ul>
           <div class="ligne"><a class="petit-bouton" href="https://ferrusdantioch.github.io/omni-reflexion/" target="_blank" rel="noopener noreferrer">Jouer à Omni-Réflexion</a></div>
+        </article>
+      </div>
+    </div>
+
+    <div class="groupe groupe-perso" data-categorie="personnel">
+      <div class="groupe-titre"><h3>Outils personnels (non distribués)</h3><span>3 applications</span></div>
+      <p class="groupe-note">Trois applications conçues par Ferrus Dantioch pour son usage personnel quotidien : elles ne sont ni téléchargeables ni publiées sur GitHub. Leur code reste protégé sous licence Creative Commons BY-NC-ND 4.0 (© 2026 Ferrus Dantioch).</p>
+      <div class="apps apps-perso">
+        <article class="app app-perso app-large">
+          <p class="etiquette">Usage personnel · Non distribué</p>
+          <div class="app-tete">
+            <svg class="app-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><polygon points="12 2 20.5 7 20.5 17 12 22 3.5 17 3.5 7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v7.8M20.5 7 14 10.8M20.5 17 14 13.2M12 22v-7.8M3.5 17 10 13.2M3.5 7 10 10.8"/></svg>
+            <h4>Omni-brain</h4>
+          </div>
+          <p>Hub <em>local-first</em> sur PC Windows réunissant un assistant généraliste polyvalent, un atelier <em>Créateur</em> relié aux univers de l'Omni-système et à <em>Omni-Prompteur</em> (~140 mots/min), un routage transparent entre moteur local et Cloud (avec recherche internet contrôlée optionnelle bloquée en mode Local strict), une mémoire SQLite portable vérifiée par empreinte SHA-256 et des clés API chiffrées via Windows DPAPI.</p>
+          <ul class="fonctions" aria-label="Fonctions d'Omni-brain">
+            <li>Hub local-first PC</li>
+            <li>Atelier Créateur &amp; Prompteur</li>
+            <li>Routage Local / Cloud</li>
+            <li>Mémoire SQLite &amp; SHA-256</li>
+            <li>Garde-fous DPAPI</li>
+          </ul>
+          <div class="captures-grille trois">
+            <figure class="capture">
+              <img src="assets/captures/omni-brain-assistant.png" alt="Interface de l'onglet Assistant d'Omni-brain sur PC : liste des discussions locales, sélecteur de routage Auto, Local ou Cloud et choix rapide du modèle local." width="1280" height="720" loading="lazy" decoding="async">
+              <figcaption>Assistant généraliste &amp; routage</figcaption>
+            </figure>
+            <figure class="capture">
+              <img src="assets/captures/omni-brain-createur.png" alt="Atelier Créateur d'Omni-brain : analyse déterministe de statistiques locales sans chiffre inventé, préparation d'angles éditoriaux et export vers Omni-Prompteur." width="1280" height="720" loading="lazy" decoding="async">
+              <figcaption>Atelier Créateur &amp; Omni-Prompteur</figcaption>
+            </figure>
+            <figure class="capture">
+              <img src="assets/captures/omni-brain-confidentialite.png" alt="Écran Paramètres IA et garde-fous de confidentialité d'Omni-brain : chiffrement DPAPI des clés, contrôle d'envoi des fichiers locaux et options de recherche web." width="1280" height="720" loading="lazy" decoding="async">
+              <figcaption>Confidentialité &amp; Paramètres IA</figcaption>
+            </figure>
+          </div>
+          <p class="statut-perso">Outil personnel · non téléchargeable · non publié sur GitHub (code CC BY-NC-ND 4.0)</p>
+        </article>
+
+        <article class="app app-perso">
+          <p class="etiquette">Usage personnel · Non distribué</p>
+          <div class="app-tete">
+            <svg class="app-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2M2 9c2-2 2-2 4 0M18 9c2-2 2-2 4 0"/></svg>
+            <h4>Omni-brain Link</h4>
+          </div>
+          <p>Compagnon mobile directement hébergé par Omni-brain sur le PC et accessible en Wi-Fi local ou à distance via un tunnel privé sécurisé (Tailscale). Permet d'échanger avec l'assistant depuis le téléphone avec suivi de progression en direct, d'envoyer des notes rapides, de consulter les rapports et de valider ou refuser des actions proposées même hors ligne.</p>
+          <ul class="fonctions" aria-label="Fonctions d'Omni-brain Link">
+            <li>Compagnon mobile PWA</li>
+            <li>Wi-Fi local &amp; tunnel privé</li>
+            <li>Notes rapides &amp; suivi live</li>
+            <li>Rapports &amp; validations</li>
+            <li>File hors ligne</li>
+          </ul>
+          <div class="captures-grille mobile">
+            <figure class="capture">
+              <img src="assets/captures/omni-brain-link.jpg" alt="Interface mobile d'Omni-brain Link sur téléphone : discussion directe avec l'assistant, barres d'étapes de progression, notes rapides et navigation Wi-Fi ou Tailscale." width="720" height="1280" loading="lazy" decoding="async">
+              <figcaption>Compagnon mobile Omni-brain Link</figcaption>
+            </figure>
+          </div>
+          <p class="statut-perso">Outil personnel · non téléchargeable · non publié sur GitHub (code CC BY-NC-ND 4.0)</p>
+        </article>
+
+        <article class="app app-perso">
+          <p class="etiquette">Usage personnel · Non distribué</p>
+          <div class="app-tete">
+            <svg class="app-ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 8v4M12 16h.01"/></svg>
+            <h4>Omni-Sentinelle</h4>
+          </div>
+          <p>Application desktop Windows en lecture seule, 100&nbsp;% locale et sans aucune télémétrie, pensée comme complément de Windows Defender pour vérifier l'hygiène de configuration du poste. Chaque alerte détectée inclut une fiche pratique «&nbsp;Comment combler&nbsp;» étape par étape ainsi que des exports de suivi.</p>
+          <ul class="fonctions" aria-label="Fonctions d'Omni-Sentinelle">
+            <li>Windows en lecture seule</li>
+            <li>100&nbsp;% local sans télémétrie</li>
+            <li>Complément Windows Defender</li>
+            <li>Fiches «&nbsp;Comment combler&nbsp;»</li>
+            <li>Exports de rapport</li>
+          </ul>
+          <div class="captures-grille une">
+            <figure class="capture">
+              <img src="assets/captures/omni-sentinelle.png" alt="Interface d'Omni-Sentinelle sur Windows : tableau d'audit de sécurité en lecture seule, fiches de remédiation Comment combler et boutons d'export." width="1280" height="720" loading="lazy" decoding="async">
+              <figcaption>Audit Windows &amp; fiches «&nbsp;Comment combler&nbsp;»</figcaption>
+            </figure>
+          </div>
+          <p class="statut-perso">Outil personnel · non téléchargeable · non publié sur GitHub (code CC BY-NC-ND 4.0)</p>
         </article>
       </div>
     </div>

@@ -165,6 +165,19 @@ section:first-of-type{border-top:0}
 .app .fonctions li{font-size:.76rem;padding:4px 10px;background:var(--nuit);color:var(--halo)}
 .app .ligne{margin-top:auto;padding-top:6px}
 .app .petit-bouton:hover{background:color-mix(in srgb,var(--omni) 14%,transparent);border-color:var(--omni)}
+.groupe-note{color:var(--discret);font-size:.94rem;max-width:74ch}
+.apps-perso{grid-template-columns:repeat(2,minmax(0,1fr))}
+.app-perso{border-left-color:var(--fantasy)}
+.app-perso .etiquette{color:var(--fantasy)}
+.app-large{grid-column:1 / -1}
+.captures-grille{display:grid;gap:12px;margin-top:4px}
+.captures-grille.trois{grid-template-columns:repeat(3,minmax(0,1fr))}
+.captures-grille.une{grid-template-columns:minmax(0,1fr)}
+.captures-grille.mobile{grid-template-columns:minmax(0,260px)}
+.capture{margin:0;display:grid;gap:6px;padding:8px;border:1px solid var(--trait);border-radius:10px;background:var(--nuit)}
+.capture img{width:100%;height:auto;display:block;border-radius:6px;border:1px solid color-mix(in srgb,var(--omni) 25%,var(--trait))}
+.capture figcaption{font-size:.8rem;color:var(--discret);line-height:1.35}
+.statut-perso{margin-top:auto;padding-top:10px;border-top:1px dashed var(--trait);font-family:var(--f-titre);font-size:.78rem;letter-spacing:.04em;color:var(--discret)}
 .github{margin-top:20px;color:var(--discret);font-size:.95rem}
 
 /* Mention IA */
@@ -200,7 +213,8 @@ summary{cursor:pointer;display:list-item;min-height:44px;padding:10px 18px;font-
 .mentions h3{font-family:var(--f-titre);margin:0 0 2px;color:var(--texte);font-size:.95rem}
 
 @media (max-width:760px){
-  .ouverture,.roman,.univers,.contacts,.vedette{grid-template-columns:minmax(0,1fr)}
+  .ouverture,.roman,.univers,.contacts,.vedette,.apps-perso,.captures-grille.trois{grid-template-columns:minmax(0,1fr)}
+  .captures-grille.mobile{grid-template-columns:minmax(0,220px)}
   .auteur{grid-template-columns:minmax(0,1fr)}
   section{padding-block:48px}
   section,#contenu,main :is(a,button,summary,input),footer :is(a,button,summary,input){scroll-margin-top:calc(env(safe-area-inset-top,0px) + 112px)}

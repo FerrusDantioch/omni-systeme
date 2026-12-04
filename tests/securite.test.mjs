@@ -506,7 +506,7 @@ test('hiérarchie des titres continue, zéro ID dupliqué et zéro ancre interne
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const cartesApp = [...sectionApps[1].matchAll(/<article\b[^>]*\bclass=["'][^"']*\bapp\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi)];
-  assert.equal(cartesApp.length, 28, '28 cartes .app attendues dans #applications');
+  assert.equal(cartesApp.length, 31, '31 cartes .app attendues dans #applications');
   for (const carte of cartesApp) {
     assert.match(carte[1], /<h4\b/i, 'chaque carte .app de #applications doit utiliser <h4>');
   }
@@ -714,11 +714,11 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   const vedettes = [...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\bvedette\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi)];
   const cartes = [...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\bapp\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi)];
   assert.equal(vedettes.length, 2, '2 cartes .vedette attendues');
-  assert.equal(cartes.length, 28, '28 cartes .app attendues');
-  assert.equal(vedettes.length + cartes.length, 30, '30 applications au total attendues');
+  assert.equal(cartes.length, 31, '31 cartes .app attendues');
+  assert.equal(vedettes.length + cartes.length, 33, '33 applications au total attendues');
 
   const groupes = extraireBlocsGroupe(blocApps);
-  assert.equal(groupes.length, 4, `4 groupes attendus, trouvé ${groupes.length}`);
+  assert.equal(groupes.length, 5, `5 groupes attendus, trouvé ${groupes.length}`);
   const comptesParCategorie = new Map([
     ['toutes', vedettes.length + cartes.length],
     ['jdr', vedettes.filter((v) => extraireAttr(v[1], 'data-categorie') === 'jdr').length],
@@ -737,14 +737,32 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
 
   const boutonsFiltre = [...blocApps.matchAll(/<button\b([^>]*\bclass=["'][^"']*\bfiltre-bouton\b[^"']*["'][^>]*)>([\s\S]*?)<\/button>/gi)];
   const attendusFiltres = [
-    ['toutes', 30],
+    ['toutes', 33],
     ['jdr', 2],
     ['bureautique', 8],
     ['quotidien', 13],
     ['creation', 4],
     ['jeux', 3],
+    ['personnel', 3],
   ];
-  assert.equal(boutonsFiltre.length, attendusFiltres.length, '6 boutons .filtre-bouton attendus');
+  assert.equal(boutonsFiltre.length, attendusFiltres.length, '7 boutons .filtre-bouton attendus');
+
+  const capturesAttendues = [
+    'assets/captures/omni-brain-assistant.png',
+    'assets/captures/omni-brain-createur.png',
+    'assets/captures/omni-brain-confidentialite.png',
+    'assets/captures/omni-brain-link.jpg',
+    'assets/captures/omni-sentinelle.png',
+  ];
+  const imgsSection = extraireBalises(blocApps, 'img');
+  for (const cap of capturesAttendues) {
+    const img = imgsSection.find((b) => extraireAttr(b.attrs, 'src') === cap);
+    assert.ok(img, `Capture attendue absente du portfolio : ${cap}`);
+    assert.equal(extraireAttr(img.attrs, 'loading').toLowerCase(), 'lazy', `${cap} doit avoir loading="lazy"`);
+    assert.ok(extraireAttr(img.attrs, 'alt').trim().length >= 20, `${cap} doit avoir un alt descriptif`);
+  }
+  assert.match(blocApps, /Outils personnels \(non distribués\)/i);
+  assert.match(blocApps, /non téléchargeable · non publié sur GitHub/i);
   for (const [cat, attendu] of attendusFiltres) {
     assert.equal(comptesParCategorie.get(cat), attendu, `nombre réel de cartes pour "${cat}" != ${attendu}`);
     const bouton = boutonsFiltre.find((b) => extraireAttr(b[1], 'data-categorie') === cat);
