@@ -834,3 +834,82 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.match(mentions, /usage commercial est\s+interdit/i, '#mentions doit inclure l\'explication en français de la licence');
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
+
+test('statut Google Play Store : 5 badges de conversion, liens PWA gratuits maintenus et Omni-Romancier sans lien 404', () => {
+  const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
+  assert.ok(sectionApps, 'section #applications introuvable');
+  const blocApps = sectionApps[1];
+
+  const cartesToutes = [
+    ...blocApps.matchAll(/<article\b[^>]*\bclass=["'][^"']*\b(?:vedette|app)\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi),
+  ];
+
+  const badgesConversion = [
+    ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
+  ];
+  assert.equal(badgesConversion.length, 5, 'exactement 5 badges .badge-conversion attendus dans index.html');
+
+  const appsAttenduesEnConversion = [
+    'Omni-Oracle',
+    'Omni-Romancier',
+    'Omni-Calculateur',
+    'Omni-Animalia',
+    'Omni-MediKit',
+  ];
+
+  for (const carte of cartesToutes) {
+    const corps = carte[1];
+    const titreMatch = corps.match(/<h[34]\b[^>]*>([\s\S]*?)<\/h[34]>/i);
+    const nomApp = titreMatch ? decoderEntitesTexte(titreMatch[1]) : '';
+    const badgesCarte = [
+      ...corps.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
+    ];
+
+    if (appsAttenduesEnConversion.includes(nomApp)) {
+      assert.equal(badgesCarte.length, 1, `${nomApp} doit afficher exactement un badge "En cours de conversion"`);
+    } else {
+      assert.equal(badgesCarte.length, 0, `${nomApp} ne doit pas afficher de badge de conversion`);
+    }
+  }
+
+  for (const lienPwa of [
+    'https://ferrusdantioch.github.io/omni-oracle/',
+    'https://ferrusdantioch.github.io/omni-oracle/guide.html',
+    'https://ferrusdantioch.github.io/omni-oracle/livret.html',
+    'https://ferrusdantioch.github.io/omni-calculateur/',
+    'https://ferrusdantioch.github.io/omni-animalia/',
+    'https://ferrusdantioch.github.io/omni-medikit/',
+  ]) {
+    assert.ok(blocApps.includes(`href="${lienPwa}"`), `lien PWA gratuit manquant : ${lienPwa}`);
+  }
+
+  assert.doesNotMatch(
+    htmlSansCommentaires,
+    /https:\/\/ferrusdantioch\.github\.io\/omni-romancier\//i,
+    'aucun lien direct vers omni-romancier ne doit subsister'
+  );
+  assert.ok(!htmlSansCommentaires.includes('Ouvrir Omni-Romancier'), '"Ouvrir Omni-Romancier" doit être remplacé');
+  assert.ok(!htmlSansCommentaires.includes('Découvrir Omni-Romancier'), '"Découvrir Omni-Romancier" doit être remplacé');
+
+  const carteRomancier = cartesToutes.find((c) => c[1].includes('<h4>Omni-Romancier</h4>'));
+  assert.ok(carteRomancier, 'carte Omni-Romancier introuvable');
+  assert.match(
+    carteRomancier[1],
+    /<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/i,
+    'la carte Omni-Romancier doit afficher la mention "Bientôt disponible sur Google Play"'
+  );
+
+  const sectionRomans = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']romans["'][^>]*>([\s\S]*?)<\/section>/i);
+  assert.ok(sectionRomans, 'section #romans introuvable');
+  assert.match(
+    sectionRomans[1],
+    /<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/i,
+    'la section #romans doit afficher la mention "Bientôt disponible sur Google Play"'
+  );
+  assert.ok(sectionRomans[1].includes('Rejoindre le Discord'), 'le bouton Discord de #romans doit être conservé');
+
+  assert.ok(htmlSansCommentaires.includes('Voir les 30 applications'));
+  assert.ok(htmlSansCommentaires.includes('<b>30</b><small>applications gratuites</small>'));
+  assert.match(cssSansCommentaires, /\.badge-conversion\{[^}]*\}/, 'style .badge-conversion requis dans style.css');
+  assert.match(cssSansCommentaires, /\.badge-play\{[^}]*\}/, 'style .badge-play requis dans style.css');
+});
