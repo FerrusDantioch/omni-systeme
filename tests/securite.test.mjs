@@ -835,13 +835,13 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : 5 badges de conversion, liens PWA gratuits maintenus et Omni-Romancier sans lien 404', () => {
+test('statut Google Play Store : Omni-MediKit publié, 5 badges de conversion (dont Omni-Agenda avec lien PWA) et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
 
   const cartesToutes = [
-    ...blocApps.matchAll(/<article\b[^>]*\bclass=["'][^"']*\b(?:vedette|app)\b[^"']*["'][^>]*>([\s\S]*?)<\/article>/gi),
+    ...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\b(?:vedette|app)\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi),
   ];
 
   const badgesConversion = [
@@ -849,67 +849,171 @@ test('statut Google Play Store : 5 badges de conversion, liens PWA gratuits main
   ];
   assert.equal(badgesConversion.length, 5, 'exactement 5 badges .badge-conversion attendus dans index.html');
 
+  const badgesPlay = [
+    ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
+  ];
+  assert.equal(badgesPlay.length, 5, 'exactement 5 badges .badge-play attendus dans index.html (4 dans #applications + 1 dans #romans)');
+
   const appsAttenduesEnConversion = [
     'Omni-Oracle',
     'Omni-Romancier',
     'Omni-Calculateur',
     'Omni-Animalia',
-    'Omni-MediKit',
   ];
 
+  const appsEnConversionAvecPwa = new Map([
+    ['Omni-Agenda', 'https://ferrusdantioch.github.io/omni-agenda/'],
+  ]);
+
+  const appsPublieesPlay = new Map([
+    ['Omni-MediKit', 'https://play.google.com/store/apps/details?id=com.omnisysteme.medikit'],
+  ]);
+
+  let nbCartesPubliquesAvecLien = 0;
+  let nbCartesEnConversionAvecPwa = 0;
+  let nbCartesPubliquesPlay = 0;
+  let nbCartesPersoSansLien = 0;
+
   for (const carte of cartesToutes) {
-    const corps = carte[1];
+    const attrs = carte[1];
+    const corps = carte[2];
     const titreMatch = corps.match(/<h[34]\b[^>]*>([\s\S]*?)<\/h[34]>/i);
     const nomApp = titreMatch ? decoderEntitesTexte(titreMatch[1]) : '';
     const badgesCarte = [
       ...corps.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
     ];
+    const badgesPlayCarte = [
+      ...corps.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
+    ];
+    const liensCarte = [...corps.matchAll(/<a\b[^>]*>/gi)];
 
     if (appsAttenduesEnConversion.includes(nomApp)) {
       assert.equal(badgesCarte.length, 1, `${nomApp} doit afficher exactement un badge "En cours de conversion"`);
+      assert.equal(badgesPlayCarte.length, 1, `${nomApp} doit afficher exactement un badge "Bientôt disponible sur Google Play"`);
+      assert.equal(liensCarte.length, 0, `${nomApp} ne doit plus contenir de lien direct`);
+    } else if (appsEnConversionAvecPwa.has(nomApp)) {
+      assert.equal(badgesCarte.length, 1, `${nomApp} doit afficher exactement un badge "En cours de conversion"`);
+      assert.equal(badgesPlayCarte.length, 0, `${nomApp} ne doit pas afficher la mention "Bientôt disponible sur Google Play"`);
+      assert.equal(liensCarte.length, 1, `${nomApp} doit conserver son lien PWA public`);
+      const lien = extraireBalises(corps, 'a')[0];
+      assert.equal(
+        extraireAttr(lien.attrs, 'href'),
+        appsEnConversionAvecPwa.get(nomApp),
+        `${nomApp} doit pointer vers son lien PWA public`
+      );
+      assert.equal(
+        extraireAttr(lien.attrs, 'target').toLowerCase(),
+        '_blank',
+        `${nomApp} doit ouvrir son lien PWA dans un nouvel onglet`
+      );
+      const tokensRel = extraireAttr(lien.attrs, 'rel').toLowerCase().split(/\s+/).filter(Boolean);
+      assert.ok(
+        tokensRel.includes('noopener') && tokensRel.includes('noreferrer'),
+        `${nomApp} doit avoir rel="noopener noreferrer"`
+      );
+      const tokensClass = extraireAttr(lien.attrs, 'class').split(/\s+/).filter(Boolean);
+      assert.ok(
+        tokensClass.includes('petit-bouton'),
+        `${nomApp} doit utiliser la classe .petit-bouton`
+      );
+      assert.ok(
+        corps.includes(`>Ouvrir ${nomApp}<`),
+        `${nomApp} doit afficher le libellé "Ouvrir ${nomApp}"`
+      );
+      nbCartesEnConversionAvecPwa += 1;
+    } else if (appsPublieesPlay.has(nomApp)) {
+      assert.equal(badgesCarte.length, 0, `${nomApp} ne doit plus afficher de badge "En cours de conversion"`);
+      assert.equal(badgesPlayCarte.length, 0, `${nomApp} ne doit plus afficher la mention "Bientôt disponible sur Google Play"`);
+      assert.equal(liensCarte.length, 1, `${nomApp} doit afficher exactement un lien Google Play Store`);
+      const lien = extraireBalises(corps, 'a')[0];
+      assert.equal(
+        extraireAttr(lien.attrs, 'href'),
+        appsPublieesPlay.get(nomApp),
+        `${nomApp} doit pointer vers sa fiche Google Play Store officielle`
+      );
+      assert.equal(
+        extraireAttr(lien.attrs, 'target').toLowerCase(),
+        '_blank',
+        `${nomApp} doit ouvrir la fiche Google Play dans un nouvel onglet`
+      );
+      const tokensRel = extraireAttr(lien.attrs, 'rel').toLowerCase().split(/\s+/).filter(Boolean);
+      assert.ok(
+        tokensRel.includes('noopener') && tokensRel.includes('noreferrer'),
+        `${nomApp} doit avoir rel="noopener noreferrer"`
+      );
+      const tokensClass = extraireAttr(lien.attrs, 'class').split(/\s+/).filter(Boolean);
+      assert.ok(
+        tokensClass.includes('petit-bouton') && tokensClass.includes('bouton-play'),
+        `${nomApp} doit utiliser les classes .petit-bouton.bouton-play`
+      );
+      assert.ok(
+        corps.includes('Télécharger sur Google Play'),
+        `${nomApp} doit afficher le libellé "Télécharger sur Google Play"`
+      );
+      nbCartesPubliquesPlay += 1;
     } else {
       assert.equal(badgesCarte.length, 0, `${nomApp} ne doit pas afficher de badge de conversion`);
+      assert.equal(badgesPlayCarte.length, 0, `${nomApp} ne doit pas afficher de badge Google Play`);
+      const estPerso = /\bapp-perso\b/i.test(attrs);
+      if (estPerso) {
+        assert.equal(liensCarte.length, 0, `${nomApp} (outil personnel) ne doit contenir aucun lien`);
+        nbCartesPersoSansLien += 1;
+      } else {
+        assert.ok(
+          /href=["']https:\/\/ferrusdantioch\.github\.io\/[^"']+["']/i.test(corps),
+          `${nomApp} doit conserver son lien GitHub Pages public`
+        );
+        nbCartesPubliquesAvecLien += 1;
+      }
     }
   }
 
-  for (const lienPwa of [
-    'https://ferrusdantioch.github.io/omni-oracle/',
-    'https://ferrusdantioch.github.io/omni-oracle/guide.html',
-    'https://ferrusdantioch.github.io/omni-oracle/livret.html',
+  assert.equal(nbCartesPubliquesPlay, 1, '1 carte publiée sur Google Play attendue');
+  assert.equal(nbCartesEnConversionAvecPwa, 1, '1 carte en conversion avec lien PWA public maintenu attendue');
+  assert.equal(nbCartesPubliquesAvecLien, 24, '24 autres cartes publiques doivent conserver leur lien GitHub Pages');
+  assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
+
+  for (const urlPrivee of [
     'https://ferrusdantioch.github.io/omni-calculateur/',
+    'https://ferrusdantioch.github.io/omni-oracle/',
+    'https://ferrusdantioch.github.io/omni-romancier/',
     'https://ferrusdantioch.github.io/omni-animalia/',
     'https://ferrusdantioch.github.io/omni-medikit/',
   ]) {
-    assert.ok(blocApps.includes(`href="${lienPwa}"`), `lien PWA gratuit manquant : ${lienPwa}`);
+    assert.ok(
+      !htmlSansCommentaires.toLowerCase().includes(urlPrivee),
+      `aucun lien direct vers le dépôt privé ne doit subsister : ${urlPrivee}`
+    );
   }
 
-  assert.doesNotMatch(
-    htmlSansCommentaires,
-    /https:\/\/ferrusdantioch\.github\.io\/omni-romancier\//i,
-    'aucun lien direct vers omni-romancier ne doit subsister'
-  );
-  assert.ok(!htmlSansCommentaires.includes('Ouvrir Omni-Romancier'), '"Ouvrir Omni-Romancier" doit être remplacé');
-  assert.ok(!htmlSansCommentaires.includes('Découvrir Omni-Romancier'), '"Découvrir Omni-Romancier" doit être remplacé');
-
-  const carteRomancier = cartesToutes.find((c) => c[1].includes('<h4>Omni-Romancier</h4>'));
-  assert.ok(carteRomancier, 'carte Omni-Romancier introuvable');
-  assert.match(
-    carteRomancier[1],
-    /<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/i,
-    'la carte Omni-Romancier doit afficher la mention "Bientôt disponible sur Google Play"'
-  );
+  for (const ancienLibelle of [
+    'Ouvrir Omni-Calculateur',
+    'Ouvrir Omni-Oracle',
+    'Guide d\'utilisation',
+    'Livret à imprimer',
+    'Ouvrir Omni-Romancier',
+    'Découvrir Omni-Romancier',
+    'Ouvrir Omni-Animalia',
+    'Ouvrir Omni-MediKit',
+  ]) {
+    assert.ok(
+      !htmlSansCommentaires.includes(`>${ancienLibelle}<`) && !htmlSansCommentaires.includes(ancienLibelle),
+      `l'ancien libellé de bouton "${ancienLibelle}" ne doit plus subsister`
+    );
+  }
 
   const sectionRomans = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']romans["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionRomans, 'section #romans introuvable');
-  assert.match(
-    sectionRomans[1],
-    /<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/i,
-    'la section #romans doit afficher la mention "Bientôt disponible sur Google Play"'
-  );
+  const badgesPlayRomans = [
+    ...sectionRomans[1].matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
+  ];
+  assert.equal(badgesPlayRomans.length, 1, 'la section #romans doit afficher exactement un badge "Bientôt disponible sur Google Play"');
   assert.ok(sectionRomans[1].includes('Rejoindre le Discord'), 'le bouton Discord de #romans doit être conservé');
 
   assert.ok(htmlSansCommentaires.includes('Voir les 30 applications'));
   assert.ok(htmlSansCommentaires.includes('<b>30</b><small>applications gratuites</small>'));
   assert.match(cssSansCommentaires, /\.badge-conversion\{[^}]*\}/, 'style .badge-conversion requis dans style.css');
   assert.match(cssSansCommentaires, /\.badge-play\{[^}]*\}/, 'style .badge-play requis dans style.css');
+  assert.match(cssSansCommentaires, /\.petit-bouton\.bouton-play\{[^}]*\}/, 'style .petit-bouton.bouton-play requis dans style.css');
+  assert.match(cssSansCommentaires, /\.play-ico\{[^}]*\}/, 'style .play-ico requis dans style.css');
 });
