@@ -709,7 +709,6 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
 
   assert.match(blocApps, /<ul\b[^>]*\bclass=["'][^"']*\bpromesses\b[^"']*["'][^>]*>[\s\S]*?100&nbsp;%\s*gratuit[\s\S]*?Sans compte[\s\S]*?Local\s*(?:&amp;|&)\s*hors ligne[\s\S]*?<\/ul>/i);
   assert.match(blocApps, /<details\b[^>]*\bclass=["'][^"']*\bnote-android\b[^"']*["'][^>]*>/i, '<details class="note-android"> manquant');
-  assert.ok(blocApps.includes('>Ouvrir Omni-Agenda<'), 'le bouton d\'Omni-Agenda doit afficher exactement "Ouvrir Omni-Agenda"');
 
   const vedettes = [...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\bvedette\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi)];
   const cartes = [...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\bapp\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi)];
@@ -835,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : Omni-MediKit publié, 5 badges de conversion (dont Omni-Agenda avec lien PWA) et aucun lien 404', () => {
+test('statut Google Play Store : Omni-MediKit et Omni-Agenda publiés, 4 badges de conversion et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -847,7 +846,7 @@ test('statut Google Play Store : Omni-MediKit publié, 5 badges de conversion (d
   const badgesConversion = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
   ];
-  assert.equal(badgesConversion.length, 5, 'exactement 5 badges .badge-conversion attendus dans index.html');
+  assert.equal(badgesConversion.length, 4, 'exactement 4 badges .badge-conversion attendus dans index.html');
 
   const badgesPlay = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
@@ -861,11 +860,10 @@ test('statut Google Play Store : Omni-MediKit publié, 5 badges de conversion (d
     'Omni-Animalia',
   ];
 
-  const appsEnConversionAvecPwa = new Map([
-    ['Omni-Agenda', 'https://ferrusdantioch.github.io/omni-agenda/'],
-  ]);
+  const appsEnConversionAvecPwa = new Map();
 
   const appsPublieesPlay = new Map([
+    ['Omni-Agenda', 'https://play.google.com/store/apps/details?id=com.omnisysteme.agenda'],
     ['Omni-MediKit', 'https://play.google.com/store/apps/details?id=com.omnisysteme.medikit'],
   ]);
 
@@ -968,8 +966,8 @@ test('statut Google Play Store : Omni-MediKit publié, 5 badges de conversion (d
     }
   }
 
-  assert.equal(nbCartesPubliquesPlay, 1, '1 carte publiée sur Google Play attendue');
-  assert.equal(nbCartesEnConversionAvecPwa, 1, '1 carte en conversion avec lien PWA public maintenu attendue');
+  assert.equal(nbCartesPubliquesPlay, 2, '2 cartes publiées sur Google Play attendues');
+  assert.equal(nbCartesEnConversionAvecPwa, 0, '0 carte en conversion avec lien PWA public maintenu attendue');
   assert.equal(nbCartesPubliquesAvecLien, 24, '24 autres cartes publiques doivent conserver leur lien GitHub Pages');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
 
@@ -977,6 +975,7 @@ test('statut Google Play Store : Omni-MediKit publié, 5 badges de conversion (d
     'https://ferrusdantioch.github.io/omni-calculateur/',
     'https://ferrusdantioch.github.io/omni-oracle/',
     'https://ferrusdantioch.github.io/omni-romancier/',
+    'https://ferrusdantioch.github.io/omni-agenda/',
     'https://ferrusdantioch.github.io/omni-animalia/',
     'https://ferrusdantioch.github.io/omni-medikit/',
   ]) {
@@ -993,6 +992,7 @@ test('statut Google Play Store : Omni-MediKit publié, 5 badges de conversion (d
     'Livret à imprimer',
     'Ouvrir Omni-Romancier',
     'Découvrir Omni-Romancier',
+    'Ouvrir Omni-Agenda',
     'Ouvrir Omni-Animalia',
     'Ouvrir Omni-MediKit',
   ]) {
