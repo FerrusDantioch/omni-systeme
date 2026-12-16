@@ -834,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : Omni-MediKit et Omni-Agenda publiés, 4 badges de conversion et aucun lien 404', () => {
+test('statut Google Play Store : Omni-MediKit, Omni-Agenda et Omni-Animalia publiés, 3 badges de conversion et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -846,24 +846,24 @@ test('statut Google Play Store : Omni-MediKit et Omni-Agenda publiés, 4 badges 
   const badgesConversion = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
   ];
-  assert.equal(badgesConversion.length, 4, 'exactement 4 badges .badge-conversion attendus dans index.html');
+  assert.equal(badgesConversion.length, 3, 'exactement 3 badges .badge-conversion attendus dans index.html');
 
   const badgesPlay = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
   ];
-  assert.equal(badgesPlay.length, 5, 'exactement 5 badges .badge-play attendus dans index.html (4 dans #applications + 1 dans #romans)');
+  assert.equal(badgesPlay.length, 4, 'exactement 4 badges .badge-play attendus dans index.html (3 dans #applications + 1 dans #romans)');
 
   const appsAttenduesEnConversion = [
     'Omni-Oracle',
     'Omni-Romancier',
     'Omni-Calculateur',
-    'Omni-Animalia',
   ];
 
   const appsEnConversionAvecPwa = new Map();
 
   const appsPublieesPlay = new Map([
     ['Omni-Agenda', 'https://play.google.com/store/apps/details?id=com.omnisysteme.agenda'],
+    ['Omni-Animalia', 'https://play.google.com/store/apps/details?id=com.omnisysteme.animalia'],
     ['Omni-MediKit', 'https://play.google.com/store/apps/details?id=com.omnisysteme.medikit'],
   ]);
 
@@ -966,7 +966,7 @@ test('statut Google Play Store : Omni-MediKit et Omni-Agenda publiés, 4 badges 
     }
   }
 
-  assert.equal(nbCartesPubliquesPlay, 2, '2 cartes publiées sur Google Play attendues');
+  assert.equal(nbCartesPubliquesPlay, 3, '3 cartes publiées sur Google Play attendues');
   assert.equal(nbCartesEnConversionAvecPwa, 0, '0 carte en conversion avec lien PWA public maintenu attendue');
   assert.equal(nbCartesPubliquesAvecLien, 24, '24 autres cartes publiques doivent conserver leur lien GitHub Pages');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
