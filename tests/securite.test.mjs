@@ -834,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : Omni-MediKit, Omni-Agenda et Omni-Animalia publiés, 3 badges de conversion et aucun lien 404', () => {
+test('statut Google Play Store : Omni-MediKit, Omni-Agenda, Omni-Animalia et Omni-Grimoire publiés, 3 badges de conversion et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -864,6 +864,7 @@ test('statut Google Play Store : Omni-MediKit, Omni-Agenda et Omni-Animalia publ
   const appsPublieesPlay = new Map([
     ['Omni-Agenda', 'https://play.google.com/store/apps/details?id=com.omnisysteme.agenda'],
     ['Omni-Animalia', 'https://play.google.com/store/apps/details?id=com.omnisysteme.animalia'],
+    ['Omni-Grimoire', 'https://play.google.com/store/apps/details?id=com.omnisysteme.grimoire'],
     ['Omni-MediKit', 'https://play.google.com/store/apps/details?id=com.omnisysteme.medikit'],
   ]);
 
@@ -966,9 +967,9 @@ test('statut Google Play Store : Omni-MediKit, Omni-Agenda et Omni-Animalia publ
     }
   }
 
-  assert.equal(nbCartesPubliquesPlay, 3, '3 cartes publiées sur Google Play attendues');
+  assert.equal(nbCartesPubliquesPlay, 4, '4 cartes publiées sur Google Play attendues');
   assert.equal(nbCartesEnConversionAvecPwa, 0, '0 carte en conversion avec lien PWA public maintenu attendue');
-  assert.equal(nbCartesPubliquesAvecLien, 24, '24 autres cartes publiques doivent conserver leur lien GitHub Pages');
+  assert.equal(nbCartesPubliquesAvecLien, 23, '23 autres cartes publiques doivent conserver leur lien GitHub Pages');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
 
   for (const urlPrivee of [
@@ -977,6 +978,7 @@ test('statut Google Play Store : Omni-MediKit, Omni-Agenda et Omni-Animalia publ
     'https://ferrusdantioch.github.io/omni-romancier/',
     'https://ferrusdantioch.github.io/omni-agenda/',
     'https://ferrusdantioch.github.io/omni-animalia/',
+    'https://ferrusdantioch.github.io/omni-grimoire/',
     'https://ferrusdantioch.github.io/omni-medikit/',
   ]) {
     assert.ok(
@@ -994,6 +996,7 @@ test('statut Google Play Store : Omni-MediKit, Omni-Agenda et Omni-Animalia publ
     'Découvrir Omni-Romancier',
     'Ouvrir Omni-Agenda',
     'Ouvrir Omni-Animalia',
+    'Ouvrir Omni-Grimoire',
     'Ouvrir Omni-MediKit',
   ]) {
     assert.ok(
