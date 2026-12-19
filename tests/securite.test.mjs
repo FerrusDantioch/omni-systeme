@@ -834,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : Omni-MediKit, Omni-Agenda, Omni-Animalia, Omni-Grimoire et Omni-Calculateur publiés, 2 badges de conversion et aucun lien 404', () => {
+test('statut Google Play Store : Omni-MediKit, Omni-Agenda, Omni-Animalia, Omni-Grimoire et Omni-Calculateur publiés, 4 badges de conversion et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -846,16 +846,18 @@ test('statut Google Play Store : Omni-MediKit, Omni-Agenda, Omni-Animalia, Omni-
   const badgesConversion = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
   ];
-  assert.equal(badgesConversion.length, 2, 'exactement 2 badges .badge-conversion attendus dans index.html');
+  assert.equal(badgesConversion.length, 4, 'exactement 4 badges .badge-conversion attendus dans index.html');
 
   const badgesPlay = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
   ];
-  assert.equal(badgesPlay.length, 3, 'exactement 3 badges .badge-play attendus dans index.html (2 dans #applications + 1 dans #romans)');
+  assert.equal(badgesPlay.length, 5, 'exactement 5 badges .badge-play attendus dans index.html (4 dans #applications + 1 dans #romans)');
 
   const appsAttenduesEnConversion = [
     'Omni-Oracle',
     'Omni-Romancier',
+    'Omni-Calories',
+    'Omni-Notes',
   ];
 
   const appsEnConversionAvecPwa = new Map();
@@ -969,7 +971,7 @@ test('statut Google Play Store : Omni-MediKit, Omni-Agenda, Omni-Animalia, Omni-
 
   assert.equal(nbCartesPubliquesPlay, 5, '5 cartes publiées sur Google Play attendues');
   assert.equal(nbCartesEnConversionAvecPwa, 0, '0 carte en conversion avec lien PWA public maintenu attendue');
-  assert.equal(nbCartesPubliquesAvecLien, 23, '23 autres cartes publiques doivent conserver leur lien GitHub Pages');
+  assert.equal(nbCartesPubliquesAvecLien, 21, '21 autres cartes publiques doivent conserver leur lien GitHub Pages');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
 
   for (const urlPrivee of [
@@ -980,6 +982,8 @@ test('statut Google Play Store : Omni-MediKit, Omni-Agenda, Omni-Animalia, Omni-
     'https://ferrusdantioch.github.io/omni-animalia/',
     'https://ferrusdantioch.github.io/omni-grimoire/',
     'https://ferrusdantioch.github.io/omni-medikit/',
+    'https://ferrusdantioch.github.io/omni-calories/',
+    'https://ferrusdantioch.github.io/omni-notes/',
   ]) {
     assert.ok(
       !htmlSansCommentaires.toLowerCase().includes(urlPrivee),
@@ -998,6 +1002,8 @@ test('statut Google Play Store : Omni-MediKit, Omni-Agenda, Omni-Animalia, Omni-
     'Ouvrir Omni-Animalia',
     'Ouvrir Omni-Grimoire',
     'Ouvrir Omni-MediKit',
+    'Ouvrir Omni-Calories',
+    'Ouvrir Omni-Notes',
   ]) {
     assert.ok(
       !htmlSansCommentaires.includes(`>${ancienLibelle}<`) && !htmlSansCommentaires.includes(ancienLibelle),
