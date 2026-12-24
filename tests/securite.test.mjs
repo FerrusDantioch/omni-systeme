@@ -834,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : 6 publiées, Omni-Romancier en préparation v1 gratuite, 2 badges de conversion et aucun lien 404', () => {
+test('statut Google Play Store : 6 publiées, Omni-Romancier en préparation v1 gratuite, 5 badges de conversion et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -846,12 +846,12 @@ test('statut Google Play Store : 6 publiées, Omni-Romancier en préparation v1 
   const badgesConversion = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
   ];
-  assert.equal(badgesConversion.length, 2, 'exactement 2 badges .badge-conversion attendus dans index.html');
+  assert.equal(badgesConversion.length, 5, 'exactement 5 badges .badge-conversion attendus dans index.html');
 
   const badgesPlayBientot = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
   ];
-  assert.equal(badgesPlayBientot.length, 2, 'exactement 2 badges .badge-play "Bientôt disponible sur Google Play" attendus dans index.html');
+  assert.equal(badgesPlayBientot.length, 5, 'exactement 5 badges .badge-play "Bientôt disponible sur Google Play" attendus dans index.html');
 
   const badgesPlayPrep = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*v1 gratuite · Préparation Play Store\s*<\/span>/gi),
@@ -861,6 +861,9 @@ test('statut Google Play Store : 6 publiées, Omni-Romancier en préparation v1 
   const appsAttenduesEnConversion = [
     'Omni-Oracle',
     'Omni-Calories',
+    'Omni-Vidéo',
+    'Omni-Photo',
+    'Omni-Prompteur',
   ];
 
   const appsEnPreparationPlay = new Map([
@@ -904,6 +907,14 @@ test('statut Google Play Store : 6 publiées, Omni-Romancier en préparation v1 
       assert.equal(badgesCarte.length, 1, `${nomApp} doit afficher exactement un badge "En cours de conversion"`);
       assert.equal(badgesPlayCarte.length, 1, `${nomApp} doit afficher exactement un badge "Bientôt disponible sur Google Play"`);
       assert.equal(liensCarte.length, 0, `${nomApp} ne doit plus contenir de lien direct`);
+      if (nomApp === 'Omni-Prompteur' || nomApp === 'Omni-Vidéo') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:Importez|vos scripts|découpez|assemblez|vos clips|ajoutez|exportez)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+      }
     } else if (appsEnPreparationPlay.has(nomApp)) {
       assert.equal(badgesCarte.length, 0, `${nomApp} ne doit plus afficher de badge "En cours de conversion"`);
       assert.equal(badgesPlayCarte.length, 0, `${nomApp} ne doit plus afficher "Bientôt disponible sur Google Play"`);
@@ -999,7 +1010,7 @@ test('statut Google Play Store : 6 publiées, Omni-Romancier en préparation v1 
   assert.equal(nbCartesPubliquesPlay, 6, '6 cartes publiées sur Google Play attendues');
   assert.equal(nbCartesEnPreparationPlay, 1, '1 carte en préparation Play Store (v1 gratuite) attendue');
   assert.equal(nbCartesEnConversionAvecPwa, 0, '0 carte en conversion avec lien PWA public maintenu attendue');
-  assert.equal(nbCartesPubliquesAvecLien, 21, '21 autres cartes publiques doivent conserver leur lien GitHub Pages');
+  assert.equal(nbCartesPubliquesAvecLien, 18, '18 autres cartes publiques doivent conserver leur lien GitHub Pages');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
 
   for (const urlPrivee of [
@@ -1012,6 +1023,9 @@ test('statut Google Play Store : 6 publiées, Omni-Romancier en préparation v1 
     'https://ferrusdantioch.github.io/omni-medikit/',
     'https://ferrusdantioch.github.io/omni-calories/',
     'https://ferrusdantioch.github.io/omni-notes/',
+    'https://ferrusdantioch.github.io/omni-video/',
+    'https://ferrusdantioch.github.io/omni-photo/',
+    'https://ferrusdantioch.github.io/omni-prompteur/',
   ]) {
     assert.ok(
       !htmlSansCommentaires.toLowerCase().includes(urlPrivee),
@@ -1032,6 +1046,9 @@ test('statut Google Play Store : 6 publiées, Omni-Romancier en préparation v1 
     'Ouvrir Omni-MediKit',
     'Ouvrir Omni-Calories',
     'Ouvrir Omni-Notes',
+    'Ouvrir Omni-Vidéo',
+    'Ouvrir Omni-Photo',
+    'Ouvrir Omni-Prompteur',
   ]) {
     assert.ok(
       !htmlSansCommentaires.includes(`>${ancienLibelle}<`) && !htmlSansCommentaires.includes(ancienLibelle),
