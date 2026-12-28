@@ -834,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en préparation v1 gratuite, 12 en conversion (dont 8 avec lien PWA public) et aucun lien 404', () => {
+test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en préparation v1 gratuite, 12 en conversion (dont 8 avec lien PWA public) et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -899,6 +899,7 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
     ['Omni-Notes', 'https://play.google.com/store/apps/details?id=com.omnisysteme.notes'],
     ['Omni-Photo', 'https://play.google.com/store/apps/details?id=com.omnisysteme.photo'],
     ['Omni-Prompteur', 'https://play.google.com/store/apps/details?id=com.omnisysteme.prompteur'],
+    ['Omni-Tableur', 'https://play.google.com/store/apps/details?id=com.omnisysteme.tableur'],
     ['Omni-Vidéo', 'https://play.google.com/store/apps/details?id=com.omnisysteme.video'],
   ]);
 
@@ -1159,6 +1160,16 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
             assert.ok(texteCarte.includes(attendu), `Omni-Prompteur doit mentionner "${attendu}"`);
           }
         }
+      } else if (nomApp === 'Omni-Tableur') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:Créez|vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['Crée tes classeurs', 'multi-feuilles', 'formules en français', 'PDF ou CSV', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Tableur doit mentionner "${attendu}"`);
+        }
       }
       nbCartesPubliquesPlay += 1;
     } else {
@@ -1179,11 +1190,11 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
     }
   }
 
-  assert.equal(nbCartesPubliquesPlay, 9, '9 cartes publiées sur Google Play attendues');
+  assert.equal(nbCartesPubliquesPlay, 10, '10 cartes publiées sur Google Play attendues');
   assert.equal(nbCartesEnExamenPlay, 2, '2 cartes en cours d\'examen Google Play attendues');
   assert.equal(nbCartesEnPreparationPlay, 1, '1 carte en préparation Play Store (v1 gratuite) attendue');
   assert.equal(nbCartesEnConversionAvecPwa, 8, '8 cartes en conversion avec lien PWA public maintenu attendues');
-  assert.equal(nbCartesPubliquesAvecLien, 6, '6 autres cartes publiques doivent conserver leur lien GitHub Pages');
+  assert.equal(nbCartesPubliquesAvecLien, 5, '5 autres cartes publiques doivent conserver leur lien GitHub Pages');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
 
   for (const urlPrivee of [
@@ -1203,6 +1214,7 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
     'https://ferrusdantioch.github.io/omni-transcripteur/',
     'https://ferrusdantioch.github.io/omni-pdf/',
     'https://ferrusdantioch.github.io/omni-musique/',
+    'https://ferrusdantioch.github.io/omni-tableur/',
   ]) {
     assert.ok(
       !htmlSansCommentaires.toLowerCase().includes(urlPrivee),
@@ -1230,6 +1242,7 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
     'Ouvrir Omni-Transcripteur',
     'Ouvrir Omni-PDF',
     'Ouvrir Omni-Musique',
+    'Ouvrir Omni-Tableur',
   ]) {
     assert.ok(
       !htmlSansCommentaires.includes(`>${ancienLibelle}<`) && !htmlSansCommentaires.includes(ancienLibelle),
