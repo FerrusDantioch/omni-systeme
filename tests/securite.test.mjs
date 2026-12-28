@@ -834,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en préparation v1 gratuite, 4 en conversion et aucun lien 404', () => {
+test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en préparation v1 gratuite, 5 en conversion (dont Omni-Liseuse avec lien PWA) et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -846,7 +846,7 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
   const badgesConversion = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
   ];
-  assert.equal(badgesConversion.length, 4, 'exactement 4 badges .badge-conversion "En cours de conversion" attendus dans index.html');
+  assert.equal(badgesConversion.length, 5, 'exactement 5 badges .badge-conversion "En cours de conversion" attendus dans index.html');
 
   const badgesExamen = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours d'examen\s*<\/span>/gi),
@@ -879,7 +879,9 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
     ['Omni-Romancier', 'v1 gratuite · Préparation Play Store'],
   ]);
 
-  const appsEnConversionAvecPwa = new Map();
+  const appsEnConversionAvecPwa = new Map([
+    ['Omni-Liseuse', 'https://ferrusdantioch.github.io/omni-liseuse/'],
+  ]);
 
   const appsPublieesPlay = new Map([
     ['Omni-Agenda', 'https://play.google.com/store/apps/details?id=com.omnisysteme.agenda'],
@@ -1018,6 +1020,17 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
         corps.includes(`>Ouvrir ${nomApp}<`),
         `${nomApp} doit afficher le libellé "Ouvrir ${nomApp}"`
       );
+      if (nomApp === 'Omni-Liseuse') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:Tournez|reprenez|activez|vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['Tourne les pages', 'reprends', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Liseuse doit mentionner "${attendu}"`);
+        }
+      }
       nbCartesEnConversionAvecPwa += 1;
     } else if (appsPublieesPlay.has(nomApp)) {
       assert.equal(badgesCarte.length, 0, `${nomApp} ne doit plus afficher de badge "En cours de conversion"`);
@@ -1092,8 +1105,8 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
   assert.equal(nbCartesPubliquesPlay, 9, '9 cartes publiées sur Google Play attendues');
   assert.equal(nbCartesEnExamenPlay, 2, '2 cartes en cours d\'examen Google Play attendues');
   assert.equal(nbCartesEnPreparationPlay, 1, '1 carte en préparation Play Store (v1 gratuite) attendue');
-  assert.equal(nbCartesEnConversionAvecPwa, 0, '0 carte en conversion avec lien PWA public maintenu attendue');
-  assert.equal(nbCartesPubliquesAvecLien, 14, '14 autres cartes publiques doivent conserver leur lien GitHub Pages');
+  assert.equal(nbCartesEnConversionAvecPwa, 1, '1 carte en conversion avec lien PWA public maintenu attendue');
+  assert.equal(nbCartesPubliquesAvecLien, 13, '13 autres cartes publiques doivent conserver leur lien GitHub Pages');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
 
   for (const urlPrivee of [
