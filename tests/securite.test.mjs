@@ -834,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en préparation v1 gratuite, 6 en conversion (dont Omni-Liseuse et Omni-Schéma avec lien PWA) et aucun lien 404', () => {
+test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en préparation v1 gratuite, 12 en conversion (dont 8 avec lien PWA public) et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -846,7 +846,7 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
   const badgesConversion = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
   ];
-  assert.equal(badgesConversion.length, 6, 'exactement 6 badges .badge-conversion "En cours de conversion" attendus dans index.html');
+  assert.equal(badgesConversion.length, 12, 'exactement 12 badges .badge-conversion "En cours de conversion" attendus dans index.html');
 
   const badgesExamen = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours d'examen\s*<\/span>/gi),
@@ -882,6 +882,12 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
   const appsEnConversionAvecPwa = new Map([
     ['Omni-Liseuse', 'https://ferrusdantioch.github.io/omni-liseuse/'],
     ['Omni-Schéma', 'https://ferrusdantioch.github.io/omni-schema/'],
+    ['Refuge', 'https://ferrusdantioch.github.io/Refuge/'],
+    ['Cap', 'https://ferrusdantioch.github.io/Cap/'],
+    ['Omni-Budget', 'https://ferrusdantioch.github.io/omni-budget/'],
+    ['Ma fiche', 'https://ferrusdantioch.github.io/Soutien-IMC/'],
+    ['Omni-Courses', 'https://ferrusdantioch.github.io/omni-courses/'],
+    ['Omni-Cooking', 'https://ferrusdantioch.github.io/omni-cooking/'],
   ]);
 
   const appsPublieesPlay = new Map([
@@ -1041,6 +1047,66 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
         for (const attendu of ['Construis des schémas', 'Dévoile-les', 'JSON']) {
           assert.ok(texteCarte.includes(attendu), `Omni-Schéma doit mentionner "${attendu}"`);
         }
+      } else if (nomApp === 'Refuge') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['Refuge sensoriel', 'SMS pré-rédigé', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Refuge doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Cap') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ["t'organiser", 'routines pas à pas', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Cap doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Budget') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:suivez|vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['suis tes dépenses', 'AES-256', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Budget doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Ma fiche') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['100 % local sur ton appareil', 'Ne remplace pas un appel aux secours']) {
+          assert.ok(texteCarte.includes(attendu), `Ma fiche doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Courses') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['remplir ta liste', 'budget maximum', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Courses doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Cooking') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:Envoyez|exportez|passez|vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['Envoie les ingrédients', 'ta liste de courses', 'exporte en PDF', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Cooking doit mentionner "${attendu}"`);
+        }
       }
       nbCartesEnConversionAvecPwa += 1;
     } else if (appsPublieesPlay.has(nomApp)) {
@@ -1116,8 +1182,8 @@ test('statut Google Play Store : 9 publiées, 2 en examen, Omni-Romancier en pr�
   assert.equal(nbCartesPubliquesPlay, 9, '9 cartes publiées sur Google Play attendues');
   assert.equal(nbCartesEnExamenPlay, 2, '2 cartes en cours d\'examen Google Play attendues');
   assert.equal(nbCartesEnPreparationPlay, 1, '1 carte en préparation Play Store (v1 gratuite) attendue');
-  assert.equal(nbCartesEnConversionAvecPwa, 2, '2 cartes en conversion avec lien PWA public maintenu attendues');
-  assert.equal(nbCartesPubliquesAvecLien, 12, '12 autres cartes publiques doivent conserver leur lien GitHub Pages');
+  assert.equal(nbCartesEnConversionAvecPwa, 8, '8 cartes en conversion avec lien PWA public maintenu attendues');
+  assert.equal(nbCartesPubliquesAvecLien, 6, '6 autres cartes publiques doivent conserver leur lien GitHub Pages');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
 
   for (const urlPrivee of [
