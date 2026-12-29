@@ -856,7 +856,7 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
   const badgesPlayBientot = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
   ];
-  assert.equal(badgesPlayBientot.length, 6, 'exactement 6 badges .badge-play "Bientôt disponible sur Google Play" attendus dans index.html');
+  assert.equal(badgesPlayBientot.length, 8, 'exactement 8 badges .badge-play "Bientôt disponible sur Google Play" attendus dans index.html');
 
   const badgesPlayPrep = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*v1 gratuite · Préparation Play Store\s*<\/span>/gi),
@@ -884,6 +884,15 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
     ['Omni-Schéma', 'https://ferrusdantioch.github.io/omni-schema/'],
     ['Refuge', 'https://ferrusdantioch.github.io/Refuge/'],
     ['Soutien-IMC', 'https://ferrusdantioch.github.io/Soutien-IMC/'],
+  ]);
+
+  const appsEnConversionAvecPwaEtBientotPlay = new Set([
+    'Refuge',
+    'Soutien-IMC',
+  ]);
+
+  const appsPublieesPlayAvecPwa = new Map([
+    ['Cap', 'https://ferrusdantioch.github.io/Cap/'],
   ]);
 
   const appsPublieesPlay = new Map([
@@ -999,9 +1008,16 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
       }
       nbCartesEnPreparationPlay += 1;
     } else if (appsEnConversionAvecPwa.has(nomApp)) {
+      const attendBientotPlay = appsEnConversionAvecPwaEtBientotPlay.has(nomApp);
       assert.equal(badgesCarte.length, 1, `${nomApp} doit afficher exactement un badge "En cours de conversion"`);
       assert.equal(badgesExamenCarte.length, 0, `${nomApp} ne doit pas afficher de badge "En cours d'examen"`);
-      assert.equal(badgesPlayCarte.length, 0, `${nomApp} ne doit pas afficher la mention "Bientôt disponible sur Google Play"`);
+      assert.equal(
+        badgesPlayCarte.length,
+        attendBientotPlay ? 1 : 0,
+        attendBientotPlay
+          ? `${nomApp} doit afficher exactement un badge "Bientôt disponible sur Google Play"`
+          : `${nomApp} ne doit pas afficher la mention "Bientôt disponible sur Google Play"`
+      );
       assert.equal(liensCarte.length, 1, `${nomApp} doit conserver son lien PWA public`);
       const lien = extraireBalises(corps, 'a')[0];
       assert.equal(
@@ -1024,9 +1040,10 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
         tokensClass.includes('petit-bouton'),
         `${nomApp} doit utiliser la classe .petit-bouton`
       );
+      const libellePwa = attendBientotPlay ? 'Ouvrir la version web (PWA)' : `Ouvrir ${nomApp}`;
       assert.ok(
-        corps.includes(`>Ouvrir ${nomApp}<`),
-        `${nomApp} doit afficher le libellé "Ouvrir ${nomApp}"`
+        corps.includes(`>${libellePwa}<`),
+        `${nomApp} doit afficher le libellé "${libellePwa}"`
       );
       if (nomApp === 'Omni-Liseuse') {
         const texteCarte = decoderEntitesTexte(corps);
@@ -1071,16 +1088,20 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
       }
       nbCartesEnConversionAvecPwa += 1;
     } else if (appsPublieesPlay.has(nomApp)) {
+      const aPwaPublique = appsPublieesPlayAvecPwa.has(nomApp);
       assert.equal(badgesCarte.length, 0, `${nomApp} ne doit plus afficher de badge "En cours de conversion"`);
       assert.equal(badgesExamenCarte.length, 0, `${nomApp} ne doit pas afficher de badge "En cours d'examen"`);
       assert.equal(badgesPlayCarte.length, 0, `${nomApp} ne doit plus afficher la mention "Bientôt disponible sur Google Play"`);
-      assert.equal(liensCarte.length, 1, `${nomApp} doit afficher exactement un lien Google Play Store`);
-      const lien = extraireBalises(corps, 'a')[0];
       assert.equal(
-        extraireAttr(lien.attrs, 'href'),
-        appsPublieesPlay.get(nomApp),
-        `${nomApp} doit pointer vers sa fiche Google Play Store officielle`
+        liensCarte.length,
+        aPwaPublique ? 2 : 1,
+        aPwaPublique
+          ? `${nomApp} doit afficher exactement un lien Google Play Store et un lien PWA public`
+          : `${nomApp} doit afficher exactement un lien Google Play Store`
       );
+      const liensParsed = extraireBalises(corps, 'a');
+      const lien = liensParsed.find((l) => extraireAttr(l.attrs, 'href') === appsPublieesPlay.get(nomApp));
+      assert.ok(lien, `${nomApp} doit pointer vers sa fiche Google Play Store officielle`);
       assert.equal(
         extraireAttr(lien.attrs, 'target').toLowerCase(),
         '_blank',
@@ -1100,6 +1121,16 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
         corps.includes('Télécharger sur Google Play'),
         `${nomApp} doit afficher le libellé "Télécharger sur Google Play"`
       );
+      if (aPwaPublique) {
+        const lienPwa = liensParsed.find((l) => extraireAttr(l.attrs, 'href') === appsPublieesPlayAvecPwa.get(nomApp));
+        assert.ok(lienPwa, `${nomApp} doit conserver son lien PWA public (${appsPublieesPlayAvecPwa.get(nomApp)})`);
+        assert.equal(extraireAttr(lienPwa.attrs, 'target').toLowerCase(), '_blank', `${nomApp} PWA doit s'ouvrir dans un nouvel onglet`);
+        const relPwa = extraireAttr(lienPwa.attrs, 'rel').toLowerCase().split(/\s+/).filter(Boolean);
+        assert.ok(relPwa.includes('noopener') && relPwa.includes('noreferrer'), `${nomApp} PWA doit avoir rel="noopener noreferrer"`);
+        const classPwa = extraireAttr(lienPwa.attrs, 'class').split(/\s+/).filter(Boolean);
+        assert.ok(classPwa.includes('petit-bouton'), `${nomApp} PWA doit utiliser la classe .petit-bouton`);
+        assert.ok(corps.includes('>Ouvrir la version web (PWA)<'), `${nomApp} doit afficher le libellé "Ouvrir la version web (PWA)"`);
+      }
       if (nomApp === 'Omni-Vidéo' || nomApp === 'Omni-Photo' || nomApp === 'Omni-Prompteur') {
         const texteCarte = decoderEntitesTexte(corps);
         assert.doesNotMatch(
@@ -1215,7 +1246,6 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
     'https://ferrusdantioch.github.io/omni-pdf/',
     'https://ferrusdantioch.github.io/omni-musique/',
     'https://ferrusdantioch.github.io/omni-tableur/',
-    'https://ferrusdantioch.github.io/cap/',
     'https://ferrusdantioch.github.io/omni-budget/',
     'https://ferrusdantioch.github.io/omni-courses/',
     'https://ferrusdantioch.github.io/omni-cooking/',
@@ -1252,6 +1282,10 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
     'Ouvrir Omni-Courses',
     'Ouvrir Omni-Cooking',
     'Ouvrir Ma fiche',
+    'Ma fiche',
+    'Ma Fiche',
+    'Ouvrir Refuge',
+    'Ouvrir Soutien-IMC',
   ]) {
     assert.ok(
       !htmlSansCommentaires.includes(`>${ancienLibelle}<`) && !htmlSansCommentaires.includes(ancienLibelle),
