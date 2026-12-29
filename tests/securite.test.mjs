@@ -834,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en préparation v1 gratuite, 12 en conversion (dont 8 avec lien PWA public) et aucun lien 404', () => {
+test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en préparation v1 gratuite, 8 en conversion (dont 4 avec lien PWA public) et aucun lien 404', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -846,7 +846,7 @@ test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en pr
   const badgesConversion = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
   ];
-  assert.equal(badgesConversion.length, 12, 'exactement 12 badges .badge-conversion "En cours de conversion" attendus dans index.html');
+  assert.equal(badgesConversion.length, 8, 'exactement 8 badges .badge-conversion "En cours de conversion" attendus dans index.html');
 
   const badgesExamen = [
     ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours d'examen\s*<\/span>/gi),
@@ -883,17 +883,17 @@ test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en pr
     ['Omni-Liseuse', 'https://ferrusdantioch.github.io/omni-liseuse/'],
     ['Omni-Schéma', 'https://ferrusdantioch.github.io/omni-schema/'],
     ['Refuge', 'https://ferrusdantioch.github.io/Refuge/'],
-    ['Cap', 'https://ferrusdantioch.github.io/Cap/'],
-    ['Omni-Budget', 'https://ferrusdantioch.github.io/omni-budget/'],
-    ['Ma fiche', 'https://ferrusdantioch.github.io/Soutien-IMC/'],
-    ['Omni-Courses', 'https://ferrusdantioch.github.io/omni-courses/'],
-    ['Omni-Cooking', 'https://ferrusdantioch.github.io/omni-cooking/'],
+    ['Soutien-IMC', 'https://ferrusdantioch.github.io/Soutien-IMC/'],
   ]);
 
   const appsPublieesPlay = new Map([
+    ['Cap', 'https://play.google.com/store/apps/details?id=com.omnisysteme.cap'],
     ['Omni-Agenda', 'https://play.google.com/store/apps/details?id=com.omnisysteme.agenda'],
     ['Omni-Animalia', 'https://play.google.com/store/apps/details?id=com.omnisysteme.animalia'],
+    ['Omni-Budget', 'https://play.google.com/store/apps/details?id=com.omnisysteme.budget'],
     ['Omni-Calculateur', 'https://play.google.com/store/apps/details?id=com.omnisysteme.calculateur'],
+    ['Omni-Cooking', 'https://play.google.com/store/apps/details?id=com.omnisysteme.cooking'],
+    ['Omni-Courses', 'https://play.google.com/store/apps/details?id=com.omnisysteme.courses'],
     ['Omni-Grimoire', 'https://play.google.com/store/apps/details?id=com.omnisysteme.grimoire'],
     ['Omni-MediKit', 'https://play.google.com/store/apps/details?id=com.omnisysteme.medikit'],
     ['Omni-Notes', 'https://play.google.com/store/apps/details?id=com.omnisysteme.notes'],
@@ -1058,27 +1058,7 @@ test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en pr
         for (const attendu of ['Refuge sensoriel', 'SMS pré-rédigé', 'JSON']) {
           assert.ok(texteCarte.includes(attendu), `Refuge doit mentionner "${attendu}"`);
         }
-      } else if (nomApp === 'Cap') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ["t'organiser", 'routines pas à pas', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Cap doit mentionner "${attendu}"`);
-        }
-      } else if (nomApp === 'Omni-Budget') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:suivez|vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['suis tes dépenses', 'AES-256', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Omni-Budget doit mentionner "${attendu}"`);
-        }
-      } else if (nomApp === 'Ma fiche') {
+      } else if (nomApp === 'Soutien-IMC') {
         const texteCarte = decoderEntitesTexte(corps);
         assert.doesNotMatch(
           texteCarte,
@@ -1086,27 +1066,7 @@ test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en pr
           `${nomApp} ne doit plus contenir de vouvoiement`
         );
         for (const attendu of ['100 % local sur ton appareil', 'Ne remplace pas un appel aux secours']) {
-          assert.ok(texteCarte.includes(attendu), `Ma fiche doit mentionner "${attendu}"`);
-        }
-      } else if (nomApp === 'Omni-Courses') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['remplir ta liste', 'budget maximum', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Omni-Courses doit mentionner "${attendu}"`);
-        }
-      } else if (nomApp === 'Omni-Cooking') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:Envoyez|exportez|passez|vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['Envoie les ingrédients', 'ta liste de courses', 'exporte en PDF', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Omni-Cooking doit mentionner "${attendu}"`);
+          assert.ok(texteCarte.includes(attendu), `Soutien-IMC doit mentionner "${attendu}"`);
         }
       }
       nbCartesEnConversionAvecPwa += 1;
@@ -1170,6 +1130,46 @@ test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en pr
         for (const attendu of ['Crée tes classeurs', 'multi-feuilles', 'formules en français', 'PDF ou CSV', 'JSON']) {
           assert.ok(texteCarte.includes(attendu), `Omni-Tableur doit mentionner "${attendu}"`);
         }
+      } else if (nomApp === 'Cap') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ["t'organiser", 'routines pas à pas', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Cap doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Budget') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:suivez|vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['suis tes dépenses', 'AES-256', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Budget doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Courses') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['remplir ta liste', 'budget maximum', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Courses doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Cooking') {
+        const texteCarte = decoderEntitesTexte(corps);
+        assert.doesNotMatch(
+          texteCarte,
+          /\b(?:Envoyez|exportez|passez|vous|vos|votre)\b/i,
+          `${nomApp} ne doit plus contenir de vouvoiement`
+        );
+        for (const attendu of ['Envoie les ingrédients', 'ta liste de courses', 'exporte en PDF', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Cooking doit mentionner "${attendu}"`);
+        }
       }
       nbCartesPubliquesPlay += 1;
     } else {
@@ -1190,10 +1190,10 @@ test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en pr
     }
   }
 
-  assert.equal(nbCartesPubliquesPlay, 10, '10 cartes publiées sur Google Play attendues');
+  assert.equal(nbCartesPubliquesPlay, 14, '14 cartes publiées sur Google Play attendues');
   assert.equal(nbCartesEnExamenPlay, 2, '2 cartes en cours d\'examen Google Play attendues');
   assert.equal(nbCartesEnPreparationPlay, 1, '1 carte en préparation Play Store (v1 gratuite) attendue');
-  assert.equal(nbCartesEnConversionAvecPwa, 8, '8 cartes en conversion avec lien PWA public maintenu attendues');
+  assert.equal(nbCartesEnConversionAvecPwa, 4, '4 cartes en conversion avec lien PWA public maintenu attendues');
   assert.equal(nbCartesPubliquesAvecLien, 5, '5 autres cartes publiques doivent conserver leur lien GitHub Pages');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
 
@@ -1215,6 +1215,10 @@ test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en pr
     'https://ferrusdantioch.github.io/omni-pdf/',
     'https://ferrusdantioch.github.io/omni-musique/',
     'https://ferrusdantioch.github.io/omni-tableur/',
+    'https://ferrusdantioch.github.io/cap/',
+    'https://ferrusdantioch.github.io/omni-budget/',
+    'https://ferrusdantioch.github.io/omni-courses/',
+    'https://ferrusdantioch.github.io/omni-cooking/',
   ]) {
     assert.ok(
       !htmlSansCommentaires.toLowerCase().includes(urlPrivee),
@@ -1243,6 +1247,11 @@ test('statut Google Play Store : 10 publiées, 2 en examen, Omni-Romancier en pr
     'Ouvrir Omni-PDF',
     'Ouvrir Omni-Musique',
     'Ouvrir Omni-Tableur',
+    'Ouvrir Cap',
+    'Ouvrir Omni-Budget',
+    'Ouvrir Omni-Courses',
+    'Ouvrir Omni-Cooking',
+    'Ouvrir Ma fiche',
   ]) {
     assert.ok(
       !htmlSansCommentaires.includes(`>${ancienLibelle}<`) && !htmlSansCommentaires.includes(ancienLibelle),
