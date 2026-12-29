@@ -165,10 +165,6 @@ section:first-of-type{border-top:0}
 .app .fonctions li{font-size:.76rem;padding:4px 10px;background:var(--nuit);color:var(--halo)}
 .app .ligne{margin-top:auto;padding-top:6px}
 .app .petit-bouton:hover{background:color-mix(in srgb,var(--omni) 14%,transparent);border-color:var(--omni)}
-.badge-conversion{display:inline-flex;align-items:center;gap:7px;align-self:start;justify-self:start;padding:4px 11px;border-radius:999px;background:color-mix(in srgb,var(--omni) 12%,var(--nuit));border:1px solid color-mix(in srgb,var(--omni) 55%,var(--trait));font:600 .74rem var(--f-titre);letter-spacing:.08em;text-transform:uppercase;line-height:1.3;color:var(--halo)}
-.badge-conversion::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--omni);flex:0 0 auto}
-.badge-play{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:7px 14px;border-radius:8px;border:1px dashed color-mix(in srgb,var(--omni) 55%,var(--trait));background:color-mix(in srgb,var(--nuit) 70%,var(--table));font:600 .85rem var(--f-titre);line-height:1.3;color:var(--halo)}
-.badge-play::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--omni);flex:0 0 auto}
 .petit-bouton.bouton-play{gap:8px;padding:7px 14px;border-color:color-mix(in srgb,var(--omni) 60%,var(--trait));background:color-mix(in srgb,var(--omni) 14%,var(--nuit));color:var(--halo)}
 .petit-bouton.bouton-play:hover,.app .petit-bouton.bouton-play:hover{background:var(--omni);border-color:var(--omni);color:#140d24}
 .play-ico{flex:0 0 auto;width:15px;height:15px;fill:currentColor;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}

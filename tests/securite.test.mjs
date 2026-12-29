@@ -597,7 +597,7 @@ test('ergonomie CSS, contraste WCAG AA et protection DEF-01 / code mort', () => 
     `contraste --horreur (${couleurHorreur}) sur --table (${couleurTable}) insuffisant : ${contraste.toFixed(2)}:1 (< 4.5:1)`
   );
 
-  const classesMortes = ['app-tag', 'a-completer', 'telechargement', 'note-petite'];
+  const classesMortes = ['app-tag', 'a-completer', 'telechargement', 'note-petite', 'badge-conversion', 'badge-play'];
   for (const cls of classesMortes) {
     assert.ok(!new RegExp(`\\.${cls}\\b`).test(cssSansCommentaires), `classe CSS morte .${cls} trouvée dans style.css`);
   }
@@ -834,7 +834,7 @@ test('portfolio #applications, compteurs et conformité SKILL.md (licence & cont
   assert.ok(mentions.includes(emailOfficiel), '#mentions doit contenir l\'e-mail officiel');
 });
 
-test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en préparation v1 gratuite, 8 en conversion (dont 4 avec lien PWA public) et aucun lien 404', () => {
+test('statut Google Play Store : 27 applications publiées (dont Cap, Refuge et Soutien-IMC en double disponibilité PWA), 3 jeux web PWA, 3 outils personnels et aucun badge résiduel', () => {
   const sectionApps = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']applications["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionApps, 'section #applications introuvable');
   const blocApps = sectionApps[1];
@@ -843,56 +843,26 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
     ...blocApps.matchAll(/<article\b([^>]*\bclass=["'][^"']*\b(?:vedette|app)\b[^"']*["'][^>]*)>([\s\S]*?)<\/article>/gi),
   ];
 
-  const badgesConversion = [
-    ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
-  ];
-  assert.equal(badgesConversion.length, 8, 'exactement 8 badges .badge-conversion "En cours de conversion" attendus dans index.html');
-
-  const badgesExamen = [
-    ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours d'examen\s*<\/span>/gi),
-  ];
-  assert.equal(badgesExamen.length, 2, 'exactement 2 badges .badge-conversion "En cours d\'examen" attendus dans index.html');
-
-  const badgesPlayBientot = [
-    ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
-  ];
-  assert.equal(badgesPlayBientot.length, 8, 'exactement 8 badges .badge-play "Bientôt disponible sur Google Play" attendus dans index.html');
-
-  const badgesPlayPrep = [
-    ...htmlSansCommentaires.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*v1 gratuite · Préparation Play Store\s*<\/span>/gi),
-  ];
-  assert.equal(badgesPlayPrep.length, 2, 'exactement 2 badges .badge-play "v1 gratuite · Préparation Play Store" attendus dans index.html (Omni-Romancier + #romans)');
-
-  const appsAttenduesEnConversion = [
-    'Omni-Oracle',
-    'Omni-Calories',
-    'Omni-PDF',
-    'Omni-Musique',
-  ];
-
-  const appsEnExamenPlay = [
-    'Omni-Time',
-    'Omni-Transcripteur',
-  ];
-
-  const appsEnPreparationPlay = new Map([
-    ['Omni-Romancier', 'v1 gratuite · Préparation Play Store'],
-  ]);
-
-  const appsEnConversionAvecPwa = new Map([
-    ['Omni-Liseuse', 'https://ferrusdantioch.github.io/omni-liseuse/'],
-    ['Omni-Schéma', 'https://ferrusdantioch.github.io/omni-schema/'],
-    ['Refuge', 'https://ferrusdantioch.github.io/Refuge/'],
-    ['Soutien-IMC', 'https://ferrusdantioch.github.io/Soutien-IMC/'],
-  ]);
-
-  const appsEnConversionAvecPwaEtBientotPlay = new Set([
-    'Refuge',
-    'Soutien-IMC',
-  ]);
+  for (const residu of [
+    'badge-conversion',
+    'badge-play',
+    'En cours de conversion',
+    "En cours d'examen",
+    'Bientôt disponible sur Google Play',
+    'Préparation Play Store',
+    'Ma Fiche',
+    'Ma fiche',
+  ]) {
+    assert.ok(
+      !html.includes(residu),
+      `aucun résidu "${residu}" ne doit subsister dans index.html (y compris commentaires)`
+    );
+  }
 
   const appsPublieesPlayAvecPwa = new Map([
     ['Cap', 'https://ferrusdantioch.github.io/Cap/'],
+    ['Refuge', 'https://ferrusdantioch.github.io/Refuge/'],
+    ['Soutien-IMC', 'https://ferrusdantioch.github.io/Soutien-IMC/'],
   ]);
 
   const appsPublieesPlay = new Map([
@@ -901,22 +871,39 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
     ['Omni-Animalia', 'https://play.google.com/store/apps/details?id=com.omnisysteme.animalia'],
     ['Omni-Budget', 'https://play.google.com/store/apps/details?id=com.omnisysteme.budget'],
     ['Omni-Calculateur', 'https://play.google.com/store/apps/details?id=com.omnisysteme.calculateur'],
+    ['Omni-Calories', 'https://play.google.com/store/apps/details?id=com.omnisysteme.calories'],
     ['Omni-Cooking', 'https://play.google.com/store/apps/details?id=com.omnisysteme.cooking'],
     ['Omni-Courses', 'https://play.google.com/store/apps/details?id=com.omnisysteme.courses'],
     ['Omni-Grimoire', 'https://play.google.com/store/apps/details?id=com.omnisysteme.grimoire'],
+    ['Omni-Liseuse', 'https://play.google.com/store/apps/details?id=com.omnisysteme.liseuse'],
     ['Omni-MediKit', 'https://play.google.com/store/apps/details?id=com.omnisysteme.medikit'],
+    ['Omni-Musique', 'https://play.google.com/store/apps/details?id=com.omnisysteme.musique'],
     ['Omni-Notes', 'https://play.google.com/store/apps/details?id=com.omnisysteme.notes'],
+    ['Omni-Oracle', 'https://play.google.com/store/apps/details?id=com.omnisysteme.oracle'],
+    ['Omni-PDF', 'https://play.google.com/store/apps/details?id=com.omnisysteme.pdf'],
     ['Omni-Photo', 'https://play.google.com/store/apps/details?id=com.omnisysteme.photo'],
     ['Omni-Prompteur', 'https://play.google.com/store/apps/details?id=com.omnisysteme.prompteur'],
+    ['Omni-Réveil', 'https://play.google.com/store/apps/details?id=com.omnisysteme.reveil'],
+    ['Omni-Romancier', 'https://play.google.com/store/apps/details?id=com.omnisysteme.romancier'],
+    ['Omni-Schéma', 'https://play.google.com/store/apps/details?id=com.omnisysteme.schema'],
     ['Omni-Tableur', 'https://play.google.com/store/apps/details?id=com.omnisysteme.tableur'],
+    ['Omni-Texte', 'https://play.google.com/store/apps/details?id=com.omnisysteme.texte'],
+    ['Omni-Time', 'https://play.google.com/store/apps/details?id=com.omnisysteme.time'],
+    ['Omni-Transcripteur', 'https://play.google.com/store/apps/details?id=com.omnisysteme.transcripteur'],
     ['Omni-Vidéo', 'https://play.google.com/store/apps/details?id=com.omnisysteme.video'],
+    ['Refuge', 'https://play.google.com/store/apps/details?id=com.omnisysteme.refuge'],
+    ['Soutien-IMC', 'https://play.google.com/store/apps/details?id=com.omnisysteme.soutienimc'],
+  ]);
+
+  const jeuxWebPwa = new Map([
+    ['Omni-Défense', 'https://ferrusdantioch.github.io/omni-defense/'],
+    ['Omni-Arcade', 'https://ferrusdantioch.github.io/omni-arcade/'],
+    ['Omni-Réflexion', 'https://ferrusdantioch.github.io/omni-reflexion/'],
   ]);
 
   let nbCartesPubliquesAvecLien = 0;
-  let nbCartesEnConversionAvecPwa = 0;
-  let nbCartesEnExamenPlay = 0;
-  let nbCartesEnPreparationPlay = 0;
   let nbCartesPubliquesPlay = 0;
+  let nbCartesPubliquesPlayAvecPwa = 0;
   let nbCartesPersoSansLien = 0;
 
   for (const carte of cartesToutes) {
@@ -924,174 +911,17 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
     const corps = carte[2];
     const titreMatch = corps.match(/<h[34]\b[^>]*>([\s\S]*?)<\/h[34]>/i);
     const nomApp = titreMatch ? decoderEntitesTexte(titreMatch[1]) : '';
-    const badgesCarte = [
-      ...corps.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours de conversion\s*<\/span>/gi),
-    ];
-    const badgesExamenCarte = [
-      ...corps.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-conversion\b[^"']*["'][^>]*>\s*En cours d'examen\s*<\/span>/gi),
-    ];
-    const badgesPlayCarte = [
-      ...corps.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*Bientôt disponible sur Google Play\s*<\/span>/gi),
-    ];
-    const badgesPlayPrepCarte = [
-      ...corps.matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*v1 gratuite · Préparation Play Store\s*<\/span>/gi),
-    ];
-    const liensCarte = [...corps.matchAll(/<a\b[^>]*>/gi)];
+    const texteCarte = decoderEntitesTexte(corps);
+    const liensCarte = extraireBalises(corps, 'a');
 
-    if (appsAttenduesEnConversion.includes(nomApp)) {
-      assert.equal(badgesCarte.length, 1, `${nomApp} doit afficher exactement un badge "En cours de conversion"`);
-      assert.equal(badgesExamenCarte.length, 0, `${nomApp} ne doit pas afficher de badge "En cours d'examen"`);
-      assert.equal(badgesPlayCarte.length, 1, `${nomApp} doit afficher exactement un badge "Bientôt disponible sur Google Play"`);
-      assert.equal(liensCarte.length, 0, `${nomApp} ne doit plus contenir de lien direct`);
-      if (nomApp === 'Omni-PDF') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:Ajoutez|vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['Ajoute surlignages', 'Export PDF & JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Omni-PDF doit mentionner "${attendu}"`);
-        }
-      } else if (nomApp === 'Omni-Musique') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:Profitez|vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['Profite des pochettes', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Omni-Musique doit mentionner "${attendu}"`);
-        }
-      }
-    } else if (appsEnExamenPlay.includes(nomApp)) {
-      assert.equal(badgesCarte.length, 0, `${nomApp} ne doit plus afficher de badge "En cours de conversion"`);
-      assert.equal(badgesExamenCarte.length, 1, `${nomApp} doit afficher exactement un badge "En cours d'examen"`);
-      assert.equal(badgesPlayCarte.length, 1, `${nomApp} doit afficher exactement un badge "Bientôt disponible sur Google Play"`);
-      assert.equal(liensCarte.length, 0, `${nomApp} ne doit pas encore contenir de lien Play Store actif`);
-      if (nomApp === 'Omni-Time') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:vous|vos|votre|Réglez)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['Règle tes rounds', 'Chronomètre', 'minuteur', 'intervalles', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Omni-Time doit mentionner "${attendu}"`);
-        }
-      } else if (nomApp === 'Omni-Transcripteur') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:vous|vos|votre|Transformez|enregistrez|importez|choisissez|retrouvez)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['Transforme la voix', 'enregistre au micro', 'importe un fichier audio', 'historique', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Omni-Transcripteur doit mentionner "${attendu}"`);
-        }
-      }
-      nbCartesEnExamenPlay += 1;
-    } else if (appsEnPreparationPlay.has(nomApp)) {
-      assert.equal(badgesCarte.length, 0, `${nomApp} ne doit plus afficher de badge "En cours de conversion"`);
-      assert.equal(badgesExamenCarte.length, 0, `${nomApp} ne doit pas afficher de badge "En cours d'examen"`);
-      assert.equal(badgesPlayCarte.length, 0, `${nomApp} ne doit plus afficher "Bientôt disponible sur Google Play"`);
-      assert.equal(badgesPlayPrepCarte.length, 1, `${nomApp} doit afficher exactement un badge "${appsEnPreparationPlay.get(nomApp)}"`);
-      assert.equal(liensCarte.length, 0, `${nomApp} ne doit pas contenir de lien direct vers le dépôt privé`);
-      if (nomApp === 'Omni-Romancier') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.ok(texteCarte.includes('Écris et structure tes romans'), 'Omni-Romancier doit utiliser le tutoiement attendu');
-        assert.doesNotMatch(texteCarte, /\b(?:Écrivez|vos romans|Organisez|exportez)\b/i, 'Omni-Romancier ne doit plus contenir de vouvoiement');
-        assert.doesNotMatch(texteCarte, /2[,.]99|achat unique|payant/i, 'Omni-Romancier ne doit contenir aucune mention tarifaire');
-        for (const tagAttendu of ['v1 gratuite', '100 % hors ligne', 'Export PDF livre & JSON']) {
-          assert.ok(texteCarte.includes(tagAttendu), `Omni-Romancier doit afficher le badge "${tagAttendu}"`);
-        }
-      }
-      nbCartesEnPreparationPlay += 1;
-    } else if (appsEnConversionAvecPwa.has(nomApp)) {
-      const attendBientotPlay = appsEnConversionAvecPwaEtBientotPlay.has(nomApp);
-      assert.equal(badgesCarte.length, 1, `${nomApp} doit afficher exactement un badge "En cours de conversion"`);
-      assert.equal(badgesExamenCarte.length, 0, `${nomApp} ne doit pas afficher de badge "En cours d'examen"`);
-      assert.equal(
-        badgesPlayCarte.length,
-        attendBientotPlay ? 1 : 0,
-        attendBientotPlay
-          ? `${nomApp} doit afficher exactement un badge "Bientôt disponible sur Google Play"`
-          : `${nomApp} ne doit pas afficher la mention "Bientôt disponible sur Google Play"`
-      );
-      assert.equal(liensCarte.length, 1, `${nomApp} doit conserver son lien PWA public`);
-      const lien = extraireBalises(corps, 'a')[0];
-      assert.equal(
-        extraireAttr(lien.attrs, 'href'),
-        appsEnConversionAvecPwa.get(nomApp),
-        `${nomApp} doit pointer vers son lien PWA public`
-      );
-      assert.equal(
-        extraireAttr(lien.attrs, 'target').toLowerCase(),
-        '_blank',
-        `${nomApp} doit ouvrir son lien PWA dans un nouvel onglet`
-      );
-      const tokensRel = extraireAttr(lien.attrs, 'rel').toLowerCase().split(/\s+/).filter(Boolean);
-      assert.ok(
-        tokensRel.includes('noopener') && tokensRel.includes('noreferrer'),
-        `${nomApp} doit avoir rel="noopener noreferrer"`
-      );
-      const tokensClass = extraireAttr(lien.attrs, 'class').split(/\s+/).filter(Boolean);
-      assert.ok(
-        tokensClass.includes('petit-bouton'),
-        `${nomApp} doit utiliser la classe .petit-bouton`
-      );
-      const libellePwa = attendBientotPlay ? 'Ouvrir la version web (PWA)' : `Ouvrir ${nomApp}`;
-      assert.ok(
-        corps.includes(`>${libellePwa}<`),
-        `${nomApp} doit afficher le libellé "${libellePwa}"`
-      );
-      if (nomApp === 'Omni-Liseuse') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:Tournez|reprenez|activez|vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['Tourne les pages', 'reprends', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Omni-Liseuse doit mentionner "${attendu}"`);
-        }
-      } else if (nomApp === 'Omni-Schéma') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:Construisez|Dévoilez|exportez|vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['Construis des schémas', 'Dévoile-les', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Omni-Schéma doit mentionner "${attendu}"`);
-        }
-      } else if (nomApp === 'Refuge') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['Refuge sensoriel', 'SMS pré-rédigé', 'JSON']) {
-          assert.ok(texteCarte.includes(attendu), `Refuge doit mentionner "${attendu}"`);
-        }
-      } else if (nomApp === 'Soutien-IMC') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        for (const attendu of ['100 % local sur ton appareil', 'Ne remplace pas un appel aux secours']) {
-          assert.ok(texteCarte.includes(attendu), `Soutien-IMC doit mentionner "${attendu}"`);
-        }
-      }
-      nbCartesEnConversionAvecPwa += 1;
-    } else if (appsPublieesPlay.has(nomApp)) {
+    assert.doesNotMatch(
+      texteCarte,
+      /(?<!rendez-)\b(?:vous|vos|votre)\b/i,
+      `${nomApp} ne doit plus contenir de vouvoiement`
+    );
+
+    if (appsPublieesPlay.has(nomApp)) {
       const aPwaPublique = appsPublieesPlayAvecPwa.has(nomApp);
-      assert.equal(badgesCarte.length, 0, `${nomApp} ne doit plus afficher de badge "En cours de conversion"`);
-      assert.equal(badgesExamenCarte.length, 0, `${nomApp} ne doit pas afficher de badge "En cours d'examen"`);
-      assert.equal(badgesPlayCarte.length, 0, `${nomApp} ne doit plus afficher la mention "Bientôt disponible sur Google Play"`);
       assert.equal(
         liensCarte.length,
         aPwaPublique ? 2 : 1,
@@ -1099,9 +929,8 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
           ? `${nomApp} doit afficher exactement un lien Google Play Store et un lien PWA public`
           : `${nomApp} doit afficher exactement un lien Google Play Store`
       );
-      const liensParsed = extraireBalises(corps, 'a');
-      const lien = liensParsed.find((l) => extraireAttr(l.attrs, 'href') === appsPublieesPlay.get(nomApp));
-      assert.ok(lien, `${nomApp} doit pointer vers sa fiche Google Play Store officielle`);
+      const lien = liensCarte.find((l) => extraireAttr(l.attrs, 'href') === appsPublieesPlay.get(nomApp));
+      assert.ok(lien, `${nomApp} doit pointer vers sa fiche Google Play Store officielle (${appsPublieesPlay.get(nomApp)})`);
       assert.equal(
         extraireAttr(lien.attrs, 'target').toLowerCase(),
         '_blank',
@@ -1121,8 +950,9 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
         corps.includes('Télécharger sur Google Play'),
         `${nomApp} doit afficher le libellé "Télécharger sur Google Play"`
       );
+
       if (aPwaPublique) {
-        const lienPwa = liensParsed.find((l) => extraireAttr(l.attrs, 'href') === appsPublieesPlayAvecPwa.get(nomApp));
+        const lienPwa = liensCarte.find((l) => extraireAttr(l.attrs, 'href') === appsPublieesPlayAvecPwa.get(nomApp));
         assert.ok(lienPwa, `${nomApp} doit conserver son lien PWA public (${appsPublieesPlayAvecPwa.get(nomApp)})`);
         assert.equal(extraireAttr(lienPwa.attrs, 'target').toLowerCase(), '_blank', `${nomApp} PWA doit s'ouvrir dans un nouvel onglet`);
         const relPwa = extraireAttr(lienPwa.attrs, 'rel').toLowerCase().split(/\s+/).filter(Boolean);
@@ -1130,102 +960,117 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
         const classPwa = extraireAttr(lienPwa.attrs, 'class').split(/\s+/).filter(Boolean);
         assert.ok(classPwa.includes('petit-bouton'), `${nomApp} PWA doit utiliser la classe .petit-bouton`);
         assert.ok(corps.includes('>Ouvrir la version web (PWA)<'), `${nomApp} doit afficher le libellé "Ouvrir la version web (PWA)"`);
+        nbCartesPubliquesPlayAvecPwa += 1;
       }
-      if (nomApp === 'Omni-Vidéo' || nomApp === 'Omni-Photo' || nomApp === 'Omni-Prompteur') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:vous|vos|votre|Importez|découpez|assemblez|ajoutez|exportez|Créez|recadrez|appliquez|retouchez|masquez|Retirez|floutez)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
-        if (nomApp === 'Omni-Vidéo') {
-          for (const attendu of ['découpe et assemble tes clips', 'timeline', 'MP4 720p/1080p', 'JSON']) {
-            assert.ok(texteCarte.includes(attendu), `Omni-Vidéo doit mentionner "${attendu}"`);
-          }
-        } else if (nomApp === 'Omni-Photo') {
-          for (const attendu of ['Crée tes montages', 'collages', 'masque', 'IA locale', 'PNG, JPG, PDF', 'JSON']) {
-            assert.ok(texteCarte.includes(attendu), `Omni-Photo doit mentionner "${attendu}"`);
-          }
-        } else if (nomApp === 'Omni-Prompteur') {
-          for (const attendu of ['fais défiler ton texte', 'Importe tes scripts', 'Vidéaste', 'Podcast', '.md', 'JSON']) {
-            assert.ok(texteCarte.includes(attendu), `Omni-Prompteur doit mentionner "${attendu}"`);
-          }
+
+      if (nomApp === 'Omni-Romancier') {
+        assert.ok(texteCarte.includes('Écris et structure tes romans'), 'Omni-Romancier doit utiliser le tutoiement attendu');
+        assert.doesNotMatch(texteCarte, /2[,.]99|achat unique|payant/i, 'Omni-Romancier ne doit contenir aucune mention tarifaire');
+        for (const tagAttendu of ['v1 gratuite', '100 % hors ligne', 'Export PDF livre & JSON']) {
+          assert.ok(texteCarte.includes(tagAttendu), `Omni-Romancier doit afficher le badge "${tagAttendu}"`);
+        }
+      } else if (nomApp === 'Omni-Calories') {
+        for (const attendu of ['Suis calories', 'Open Food Facts', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Calories doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Oracle') {
+        assert.ok(texteCarte.includes('dès ta première partie'), 'Omni-Oracle doit utiliser le tutoiement');
+      } else if (nomApp === 'Omni-Texte') {
+        for (const attendu of ['Gère plusieurs documents', 'export PDF', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Texte doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-PDF') {
+        for (const attendu of ['Ajoute surlignages', 'Export PDF & JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-PDF doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Musique') {
+        for (const attendu of ['Profite des pochettes', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Musique doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Liseuse') {
+        for (const attendu of ['Tourne les pages', 'reprends', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Liseuse doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Schéma') {
+        for (const attendu of ['Construis des schémas', 'Dévoile-les', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Schéma doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Time') {
+        for (const attendu of ['Règle tes rounds', 'Chronomètre', 'minuteur', 'intervalles', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Time doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Transcripteur') {
+        for (const attendu of ['Transforme la voix', 'enregistre au micro', 'importe un fichier audio', 'historique', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Transcripteur doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Vidéo') {
+        for (const attendu of ['découpe et assemble tes clips', 'timeline', 'MP4 720p/1080p', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Vidéo doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Photo') {
+        for (const attendu of ['Crée tes montages', 'collages', 'masque', 'IA locale', 'PNG, JPG, PDF', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Photo doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Omni-Prompteur') {
+        for (const attendu of ['fais défiler ton texte', 'Importe tes scripts', 'Vidéaste', 'Podcast', '.md', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Omni-Prompteur doit mentionner "${attendu}"`);
         }
       } else if (nomApp === 'Omni-Tableur') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:Créez|vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
         for (const attendu of ['Crée tes classeurs', 'multi-feuilles', 'formules en français', 'PDF ou CSV', 'JSON']) {
           assert.ok(texteCarte.includes(attendu), `Omni-Tableur doit mentionner "${attendu}"`);
         }
       } else if (nomApp === 'Cap') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
         for (const attendu of ["t'organiser", 'routines pas à pas', 'JSON']) {
           assert.ok(texteCarte.includes(attendu), `Cap doit mentionner "${attendu}"`);
         }
+      } else if (nomApp === 'Refuge') {
+        for (const attendu of ['Refuge sensoriel', 'SMS pré-rédigé', 'JSON']) {
+          assert.ok(texteCarte.includes(attendu), `Refuge doit mentionner "${attendu}"`);
+        }
+      } else if (nomApp === 'Soutien-IMC') {
+        for (const attendu of ['100 % local sur ton appareil', 'Ne remplace pas un appel aux secours']) {
+          assert.ok(texteCarte.includes(attendu), `Soutien-IMC doit mentionner "${attendu}"`);
+        }
       } else if (nomApp === 'Omni-Budget') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:suivez|vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
         for (const attendu of ['suis tes dépenses', 'AES-256', 'JSON']) {
           assert.ok(texteCarte.includes(attendu), `Omni-Budget doit mentionner "${attendu}"`);
         }
       } else if (nomApp === 'Omni-Courses') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
         for (const attendu of ['remplir ta liste', 'budget maximum', 'JSON']) {
           assert.ok(texteCarte.includes(attendu), `Omni-Courses doit mentionner "${attendu}"`);
         }
       } else if (nomApp === 'Omni-Cooking') {
-        const texteCarte = decoderEntitesTexte(corps);
-        assert.doesNotMatch(
-          texteCarte,
-          /\b(?:Envoyez|exportez|passez|vous|vos|votre)\b/i,
-          `${nomApp} ne doit plus contenir de vouvoiement`
-        );
         for (const attendu of ['Envoie les ingrédients', 'ta liste de courses', 'exporte en PDF', 'JSON']) {
           assert.ok(texteCarte.includes(attendu), `Omni-Cooking doit mentionner "${attendu}"`);
         }
+      } else if (nomApp === 'Omni-Agenda') {
+        assert.ok(texteCarte.includes('Consulte ton emploi du temps'), 'Omni-Agenda doit utiliser le tutoiement');
+      } else if (nomApp === 'Omni-Animalia') {
+        assert.ok(texteCarte.includes("Ajoute des rappels à l'agenda"), 'Omni-Animalia doit utiliser le tutoiement');
       }
+
       nbCartesPubliquesPlay += 1;
+    } else if (/\bapp-perso\b/i.test(attrs)) {
+      assert.equal(liensCarte.length, 0, `${nomApp} (outil personnel) ne doit contenir aucun lien`);
+      nbCartesPersoSansLien += 1;
     } else {
-      assert.equal(badgesCarte.length, 0, `${nomApp} ne doit pas afficher de badge de conversion`);
-      assert.equal(badgesExamenCarte.length, 0, `${nomApp} ne doit pas afficher de badge "En cours d'examen"`);
-      assert.equal(badgesPlayCarte.length, 0, `${nomApp} ne doit pas afficher de badge Google Play`);
-      const estPerso = /\bapp-perso\b/i.test(attrs);
-      if (estPerso) {
-        assert.equal(liensCarte.length, 0, `${nomApp} (outil personnel) ne doit contenir aucun lien`);
-        nbCartesPersoSansLien += 1;
-      } else {
-        assert.ok(
-          /href=["']https:\/\/ferrusdantioch\.github\.io\/[^"']+["']/i.test(corps),
-          `${nomApp} doit conserver son lien GitHub Pages public`
-        );
-        nbCartesPubliquesAvecLien += 1;
-      }
+      assert.ok(jeuxWebPwa.has(nomApp), `application inattendue sans lien Google Play : ${nomApp}`);
+      assert.equal(liensCarte.length, 1, `${nomApp} doit conserver son lien PWA GitHub Pages public`);
+      assert.equal(
+        extraireAttr(liensCarte[0].attrs, 'href'),
+        jeuxWebPwa.get(nomApp),
+        `${nomApp} doit pointer vers son URL GitHub Pages publique`
+      );
+      assert.equal(extraireAttr(liensCarte[0].attrs, 'target').toLowerCase(), '_blank');
+      const relJeu = extraireAttr(liensCarte[0].attrs, 'rel').toLowerCase().split(/\s+/).filter(Boolean);
+      assert.ok(relJeu.includes('noopener') && relJeu.includes('noreferrer'));
+      nbCartesPubliquesAvecLien += 1;
     }
   }
 
-  assert.equal(nbCartesPubliquesPlay, 14, '14 cartes publiées sur Google Play attendues');
-  assert.equal(nbCartesEnExamenPlay, 2, '2 cartes en cours d\'examen Google Play attendues');
-  assert.equal(nbCartesEnPreparationPlay, 1, '1 carte en préparation Play Store (v1 gratuite) attendue');
-  assert.equal(nbCartesEnConversionAvecPwa, 4, '4 cartes en conversion avec lien PWA public maintenu attendues');
-  assert.equal(nbCartesPubliquesAvecLien, 5, '5 autres cartes publiques doivent conserver leur lien GitHub Pages');
+  assert.equal(nbCartesPubliquesPlay, 27, '27 cartes publiées sur Google Play attendues');
+  assert.equal(nbCartesPubliquesPlayAvecPwa, 3, '3 cartes en double disponibilité Play Store + PWA attendues (Cap, Refuge, Soutien-IMC)');
+  assert.equal(nbCartesPubliquesAvecLien, 3, '3 jeux web doivent conserver leur lien GitHub Pages (Omni-Défense, Omni-Arcade, Omni-Réflexion)');
   assert.equal(nbCartesPersoSansLien, 3, '3 cartes d\'outils personnels sans lien attendues');
 
   for (const urlPrivee of [
@@ -1249,6 +1094,10 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
     'https://ferrusdantioch.github.io/omni-budget/',
     'https://ferrusdantioch.github.io/omni-courses/',
     'https://ferrusdantioch.github.io/omni-cooking/',
+    'https://ferrusdantioch.github.io/omni-texte/',
+    'https://ferrusdantioch.github.io/omni-reveil/',
+    'https://ferrusdantioch.github.io/omni-liseuse/',
+    'https://ferrusdantioch.github.io/omni-schema/',
   ]) {
     assert.ok(
       !htmlSansCommentaires.toLowerCase().includes(urlPrivee),
@@ -1259,7 +1108,7 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
   for (const ancienLibelle of [
     'Ouvrir Omni-Calculateur',
     'Ouvrir Omni-Oracle',
-    'Guide d\'utilisation',
+    "Guide d'utilisation",
     'Livret à imprimer',
     'Ouvrir Omni-Romancier',
     'Découvrir Omni-Romancier',
@@ -1277,6 +1126,10 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
     'Ouvrir Omni-PDF',
     'Ouvrir Omni-Musique',
     'Ouvrir Omni-Tableur',
+    'Ouvrir Omni-Texte',
+    'Ouvrir Omni-Réveil',
+    'Ouvrir Omni-Liseuse',
+    'Ouvrir Omni-Schéma',
     'Ouvrir Cap',
     'Ouvrir Omni-Budget',
     'Ouvrir Omni-Courses',
@@ -1295,16 +1148,24 @@ test('statut Google Play Store : 14 publiées, 2 en examen, Omni-Romancier en pr
 
   const sectionRomans = htmlSansCommentaires.match(/<section\b[^>]*\bid=["']romans["'][^>]*>([\s\S]*?)<\/section>/i);
   assert.ok(sectionRomans, 'section #romans introuvable');
-  const badgesPlayRomans = [
-    ...sectionRomans[1].matchAll(/<span\b[^>]*\bclass=["'][^"']*\bbadge-play\b[^"']*["'][^>]*>\s*v1 gratuite · Préparation Play Store\s*<\/span>/gi),
-  ];
-  assert.equal(badgesPlayRomans.length, 1, 'la section #romans doit afficher exactement un badge "v1 gratuite · Préparation Play Store"');
+  const liensRomans = extraireBalises(sectionRomans[1], 'a');
+  const lienPlayRomancier = liensRomans.find(
+    (l) => extraireAttr(l.attrs, 'href') === 'https://play.google.com/store/apps/details?id=com.omnisysteme.romancier'
+  );
+  assert.ok(lienPlayRomancier, 'la section #romans doit contenir le lien Google Play vers Omni-Romancier');
+  assert.equal(extraireAttr(lienPlayRomancier.attrs, 'target').toLowerCase(), '_blank');
+  const relRomancier = extraireAttr(lienPlayRomancier.attrs, 'rel').toLowerCase().split(/\s+/).filter(Boolean);
+  assert.ok(relRomancier.includes('noopener') && relRomancier.includes('noreferrer'));
+  const classRomancier = extraireAttr(lienPlayRomancier.attrs, 'class').split(/\s+/).filter(Boolean);
+  assert.ok(classRomancier.includes('petit-bouton') && classRomancier.includes('bouton-play'));
   assert.ok(sectionRomans[1].includes('Rejoindre le Discord'), 'le bouton Discord de #romans doit être conservé');
 
   assert.ok(htmlSansCommentaires.includes('Voir les 30 applications'));
   assert.ok(htmlSansCommentaires.includes('<b>30</b><small>applications gratuites</small>'));
-  assert.match(cssSansCommentaires, /\.badge-conversion\{[^}]*\}/, 'style .badge-conversion requis dans style.css');
-  assert.match(cssSansCommentaires, /\.badge-play\{[^}]*\}/, 'style .badge-play requis dans style.css');
+  assert.ok(htmlSansCommentaires.includes('Aucune application ne correspond à ta recherche.'), '#apps-vide doit utiliser le tutoiement');
+  assert.ok(htmlSansCommentaires.includes('Utilise un autre navigateur (Brave, par exemple), ou choisis'), '.note-android doit utiliser le tutoiement');
+  assert.doesNotMatch(cssSansCommentaires, /\.badge-conversion\b/, 'style .badge-conversion doit être supprimé');
+  assert.doesNotMatch(cssSansCommentaires, /\.badge-play\b/, 'style .badge-play doit être supprimé');
   assert.match(cssSansCommentaires, /\.petit-bouton\.bouton-play\{[^}]*\}/, 'style .petit-bouton.bouton-play requis dans style.css');
   assert.match(cssSansCommentaires, /\.play-ico\{[^}]*\}/, 'style .play-ico requis dans style.css');
 });
